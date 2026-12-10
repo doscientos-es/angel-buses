@@ -66,12 +66,12 @@ export function DriverPage({
               </p>
               {s.trip.origin.trim() && s.trip.destination.trim() ? (
                 <a
-                  href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(s.trip.origin)}&destination=${encodeURIComponent(s.trip.destination)}&travelmode=driving`}
+                  href={`https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${encodeURIComponent(s.trip.origin)}%3B${encodeURIComponent(s.trip.destination)}`}
                   target="_blank"
                   rel="noreferrer"
                   className="bg-primary text-primary-foreground flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold"
                 >
-                  <ExternalLink size={16} aria-hidden="true" /> Abrir ruta en Google Maps
+                  <ExternalLink size={16} aria-hidden="true" /> Abrir ruta en OpenStreetMap
                 </a>
               ) : null}
               <ul className="border-border grid gap-2 border-t pt-3 text-[13px]">

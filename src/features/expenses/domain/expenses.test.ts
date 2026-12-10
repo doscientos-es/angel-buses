@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { invoiceRows, invoicesCsv } from '@/features/operations/domain/invoice-export'
 import { createFixture } from '@/features/operations/infrastructure/sample-data'
 
 import { createSampleExpenses } from '../infrastructure/sample-expenses'
@@ -22,6 +23,29 @@ const valid: NewExpense = {
   description: 'Repostaje',
   receipts: [],
 }
+
+describe('exportación de facturas', () => {
+  it('genera una fila por factura con importes en coma decimal y sin fórmulas', () => {
+    const services = createFixture(now).services.map((s) =>
+      s.reference === 'TB-0257'
+        ? {
+            ...s,
+            customer: '=HYPERLINK("x")',
+            invoices: [{ id: 'TB-0257-F1', kind: 'single' as const, cents: 51200 }],
+          }
+        : s,
+    )
+    const rows = invoiceRows(services)
+    const csv = invoicesCsv(rows).split('\r\n')
+    expect(csv[0]).toBe(
+      '"Factura";"Tipo";"Cliente";"Servicio";"Fecha del servicio";"Trayecto";"Importe EUR"',
+    )
+    const line = csv.find((l) => l.startsWith('"TB-0257-F1"'))
+    expect(line).toContain('"512,00"')
+    expect(line).toContain('"\'=HYPERLINK(""x"")"')
+    expect(csv).toHaveLength(rows.length + 1)
+  })
+})
 
 describe('gastos de conductores', () => {
   it('las muestras coinciden con servicios publicados, su vehículo y su conductor', () => {

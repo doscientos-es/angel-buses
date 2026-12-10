@@ -13,6 +13,7 @@ import { useState } from 'react'
 
 import { useServiceAction } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
+import { invoiceRows, invoicesCsv, type InvoiceRow } from '../domain/invoice-export'
 import {
   invoiceLabels,
   invoiceOptions,
@@ -24,28 +25,95 @@ import {
 } from '../domain/operations'
 import { EmptyBlock, RouteLabel, WorkspacePage } from './operation-primitives'
 
-function csv(s: Service, invoice: DemoInvoice) {
-  const cell = (value: string) =>
-    '"' + (/^[=+\-@\t\r]/u.test(value) ? "'" : '') + value.replaceAll('"', '""') + '"'
-  const text = [
-    ['Tipo', 'Referencia', 'Cliente', 'Fecha del servicio', 'Importe EUR', 'Modo'],
-    [
-      invoiceLabels[invoice.kind],
-      invoice.id,
-      s.customer,
-      s.trip.date,
-      (invoice.cents / 100).toFixed(2).replace('.', ','),
-      'Demostración',
-    ],
-  ]
-    .map((line) => line.map(cell).join(';'))
-    .join('\r\n')
+function downloadCsv(rows: InvoiceRow[], filename: string) {
+  const text = invoicesCsv(rows)
   const url = URL.createObjectURL(new Blob(['\uFEFF', text], { type: 'text/csv;charset=utf-8' }))
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = invoice.id + '-demo.csv'
+  anchor.download = filename
   anchor.click()
   window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
+/** Todas las facturas generadas en una sola tabla, con exportación a CSV. */
+function InvoiceTable({ services }: { services: Service[] }) {
+  const rows = invoiceRows(services)
+  const total = rows.reduce((sum, r) => sum + r.cents, 0)
+  return (
+    <Card
+      variant="flat"
+      className="no-print border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
+    >
+      <CardContent className="p-0">
+        <div className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+          <h2 className="text-sm font-semibold">
+            Facturas generadas · {rows.length}
+            <span className="text-muted-foreground ml-2 text-xs font-normal tabular-nums">
+              {money(total)}
+            </span>
+          </h2>
+          <Button
+            size="sm"
+            isDisabled={!rows.length}
+            onPress={() => downloadCsv(rows, 'facturas-torres-bus.csv')}
+          >
+            <ArrowDownToLine aria-hidden="true" size={15} /> Exportar CSV
+          </Button>
+        </div>
+        {rows.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-left text-xs">
+              <caption className="sr-only">Facturas generadas</caption>
+              <thead className="bg-muted/40 text-muted-foreground">
+                <tr>
+                  {['Factura', 'Tipo', 'Cliente', 'Servicio', 'Fecha', 'Trayecto'].map((h) => (
+                    <th key={h} scope="col" className="px-3 py-2 font-semibold">
+                      {h}
+                    </th>
+                  ))}
+                  <th scope="col" className="px-3 py-2 text-right font-semibold">
+                    Importe
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-border divide-y">
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-3 py-2 font-semibold tabular-nums">
+                      <Link
+                        to="/facturacion/$ref"
+                        params={{ ref: r.reference }}
+                        search={{ doc: r.id }}
+                        className="text-primary"
+                      >
+                        {r.id}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-2">{r.kind}</td>
+                    <td className="max-w-[14rem] truncate px-3 py-2">{r.customer}</td>
+                    <td className="px-3 py-2 tabular-nums">{r.reference}</td>
+                    <td className="px-3 py-2 whitespace-nowrap tabular-nums">
+                      {shortDate(r.serviceDate)}
+                    </td>
+                    <td className="text-muted-foreground max-w-[14rem] truncate px-3 py-2">
+                      {r.route}
+                    </td>
+                    <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                      {money(r.cents)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-muted-foreground p-4 text-sm">
+            Aún no hay facturas. Prepáralas desde un servicio publicado y aparecerán aquí.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  )
 }
 
 function Document({ service, invoice }: { service: Service; invoice: DemoInvoice }) {
@@ -84,7 +152,13 @@ function Document({ service, invoice }: { service: Service; invoice: DemoInvoice
         <Button size="sm" onPress={() => window.print()}>
           <Printer aria-hidden="true" size={15} /> Imprimir / guardar PDF
         </Button>
-        <Button size="sm" variant="outline" onPress={() => csv(service, invoice)}>
+        <Button
+          size="sm"
+          variant="outline"
+          onPress={() =>
+            downloadCsv(invoiceRows([{ ...service, invoices: [invoice] }]), invoice.id + '.csv')
+          }
+        >
           <ArrowDownToLine aria-hidden="true" size={15} /> Descargar CSV contable
         </Button>
       </div>
@@ -323,6 +397,7 @@ export function BillingPage({
         />
       </div>
       <div className="grid items-start gap-4">
+        <InvoiceTable services={ready} />
         <Card
           variant="flat"
           className="no-print border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
