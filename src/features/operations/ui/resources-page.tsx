@@ -221,11 +221,13 @@ export function ResourcesPage() {
         open={editing?.mode === 'delete'}
         onOpenChange={(open) => !open && close()}
         title={'Eliminar ' + noun}
-        submitLabel="Eliminar"`n        pendingLabel="Eliminando…"`n        isPending={saving}
+        submitLabel="Eliminar"
+        pendingLabel="Eliminando…"
+        isPending={saving}
         cancelLabel="Cancelar"
         onSubmit={() =>
           target &&
-          run(
+          void run(
             kind === 'drivers'
               ? { kind: 'removeDriver', id: target.id }
               : { kind: 'removeVehicle', id: target.id },
