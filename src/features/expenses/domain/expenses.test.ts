@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { buildInvoiceDocument, splitVat } from '@/features/operations/domain/invoice-document'
 import { invoiceRows, invoicesCsv } from '@/features/operations/domain/invoice-export'
 import { createFixture } from '@/features/operations/infrastructure/sample-data'
 
@@ -23,6 +24,23 @@ const valid: NewExpense = {
   description: 'Repostaje',
   receipts: [],
 }
+
+describe('factura en A4', () => {
+  it('desglosa el IVA del 10 % sin perder céntimos y fecha el vencimiento a 30 días', () => {
+    expect(splitVat(68400)).toEqual({ baseCents: 62182, vatCents: 6218 })
+    const service = createFixture(now).services.find((s) => s.reference === 'TB-0258')
+    if (!service) throw new Error('Sin servicio')
+    const doc = buildInvoiceDocument(service, {
+      id: 'TB-0258-F1',
+      kind: 'deposit',
+      cents: 20520,
+      issuedAt: Date.parse('2026-12-10T10:00:00Z'),
+    })
+    expect(doc.baseCents + doc.vatCents).toBe(doc.totalCents)
+    expect(doc).toMatchObject({ issueDate: '2026-12-10', dueDate: '2027-01-09' })
+    expect(doc.lines[0]?.description).toContain('Anticipo')
+  })
+})
 
 describe('exportación de facturas', () => {
   it('genera una fila por factura con importes en coma decimal y sin fórmulas', () => {

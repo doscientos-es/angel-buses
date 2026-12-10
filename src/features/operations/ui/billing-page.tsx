@@ -11,7 +11,6 @@ import {
   invoiceLabels,
   invoiceOptions,
   money,
-  shortDate,
   type DemoInvoice,
   type InvoiceKind,
   type Service,
