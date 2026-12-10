@@ -42,14 +42,18 @@ export function AdminExpenses() {
   const [viewer, setViewer] = useState<{ expense: Expense; index: number } | null>(null)
   const visible = filterExpenses(expenses, filters)
   const totals = totalsOf(visible)
+  /** Título y, si aporta algo, referencia secundaria de cada grupo. */
   const names = {
-    serviceRef: (id: string) => {
+    serviceRef: (id: string): [string, string?] => {
       const s = workspace.services.find((row) => row.reference === id)
-      return id + (s ? ' · ' + s.customer : '')
+      return [s?.customer ?? id, s ? id : undefined]
     },
-    vehicleId: (id: string) => vehicles.find((v) => v.id === id)?.name ?? id,
-    driverId: (id: string) => drivers.find((c) => c.id === id)?.name ?? id,
+    vehicleId: (id: string): [string, string?] => [vehicles.find((v) => v.id === id)?.name ?? id],
+    driverId: (id: string): [string, string?] => [drivers.find((c) => c.id === id)?.name ?? id],
   }
+  const summary = groupTotals(visible, group)
+  const peak = Math.max(1, ...summary.map((row) => row.approvedCents + row.pendingCents))
+  const label = (key: GroupKey, id: string) => names[key](id).filter(Boolean).join(' · ')
   function approve(expense: Expense) {
     try {
       review(expense.id, { status: 'approved' })
@@ -95,11 +99,11 @@ export function AdminExpenses() {
                     key={expense.id}
                     expense={expense}
                     meta={
-                      names.driverId(expense.driverId) +
+                      label('driverId', expense.driverId) +
                       ' · ' +
-                      names.serviceRef(expense.serviceRef) +
+                      label('serviceRef', expense.serviceRef) +
                       ' · ' +
-                      names.vehicleId(expense.vehicleId)
+                      label('vehicleId', expense.vehicleId)
                     }
                     onOpenReceipt={(index) => setViewer({ expense, index })}
                     actions={
@@ -134,12 +138,18 @@ export function AdminExpenses() {
           variant="flat"
           className="border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
         >
-          <CardContent className="grid gap-2 p-3">
-            <h2 className="text-sm font-semibold">Gastos acumulados</h2>
+          <CardContent className="grid gap-3 p-4">
+            <div>
+              <h2 className="text-sm font-semibold">Gastos acumulados</h2>
+              <p className="text-muted-foreground mt-0.5 text-xs">
+                Aprobados y pendientes, sin contar los rechazados.
+              </p>
+            </div>
             <SegmentedControl
-              aria-label="Agrupar por"
+              aria-label="Agrupar gastos por"
               value={group}
               onChange={(v) => setGroup(v as GroupKey)}
+              className="grid w-full grid-cols-3 gap-0.5 [&>*]:justify-center [&>*]:px-1 [&>*]:text-xs"
             >
               {groups.map((g) => (
                 <SegmentedControlItem key={g.key} value={g.key}>
@@ -147,18 +157,60 @@ export function AdminExpenses() {
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
-            <ul className="divide-border divide-y text-xs">
-              {groupTotals(visible, group).map((row) => (
-                <li key={row.id} className="grid gap-0.5 py-2">
-                  <span className="font-semibold wrap-anywhere">{names[group](row.id)}</span>
-                  <span className="text-muted-foreground tabular-nums">
-                    {money(row.approvedCents)} aprobado · {money(row.pendingCents)} pendiente ·{' '}
-                    {row.count} gastos
-                  </span>
-                </li>
-              ))}
+            <ul className="grid gap-4" aria-label={'Gastos por ' + group}>
+              {summary.map((row) => {
+                const [title, subtitle] = names[group](row.id)
+                const total = row.approvedCents + row.pendingCents
+                return (
+                  <li key={row.id} className="grid gap-1.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{title}</p>
+                        {subtitle ? (
+                          <p className="text-muted-foreground text-[11px] tabular-nums">
+                            {subtitle}
+                          </p>
+                        ) : null}
+                      </div>
+                      <p className="shrink-0 text-sm font-bold tabular-nums">{money(total)}</p>
+                    </div>
+                    <div
+                      className="bg-muted flex h-1.5 overflow-hidden rounded-full"
+                      role="img"
+                      aria-label={
+                        money(row.approvedCents) +
+                        ' aprobado, ' +
+                        money(row.pendingCents) +
+                        ' pendiente'
+                      }
+                    >
+                      <span
+                        className="bg-[#2e8b66]"
+                        style={{ width: (row.approvedCents / peak) * 100 + '%' }}
+                      />
+                      <span
+                        className="bg-[#e0a43a]"
+                        style={{ width: (row.pendingCents / peak) * 100 + '%' }}
+                      />
+                    </div>
+                    <p className="text-muted-foreground flex flex-wrap gap-x-3 text-[11px] tabular-nums">
+                      <span className="flex items-center gap-1">
+                        <span aria-hidden="true" className="size-1.5 rounded-full bg-[#2e8b66]" />
+                        {money(row.approvedCents)} aprobado
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span aria-hidden="true" className="size-1.5 rounded-full bg-[#e0a43a]" />
+                        {money(row.pendingCents)} pendiente
+                      </span>
+                      <span>
+                        {row.count} {row.count === 1 ? 'gasto' : 'gastos'}
+                      </span>
+                    </p>
+                  </li>
+                )
+              })}
             </ul>
-            {!groupTotals(visible, group).length ? (
+            {!summary.length ? (
               <p className="text-muted-foreground text-xs">Sin gastos que sumar.</p>
             ) : null}
           </CardContent>
