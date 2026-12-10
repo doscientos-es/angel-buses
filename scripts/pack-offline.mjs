@@ -1,5 +1,5 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { resolve, dirname } from 'node:path'
+import { resolve, dirname, relative } from 'node:path'
 
 const folder = resolve('dist-offline')
 let html = await readFile(resolve(folder, 'offline.html'), 'utf8')
@@ -18,7 +18,9 @@ html = html.replace(
   () => '<style>' + css + '</style><script type="module">' + js + '</script>',
 )
 html = html.replace(/<link\b[^>]*\brel="(?:stylesheet|modulepreload)"[^>]*>/gu, '')
-const dest = resolve('demo', 'Torres-Bus.html')
+const dest = process.argv.includes('--vercel')
+  ? resolve('dist-vercel', 'index.html')
+  : resolve('demo', 'Torres-Bus.html')
 await mkdir(dirname(dest), { recursive: true })
 await writeFile(dest, html, 'utf8')
-process.stdout.write('Demo autónoma: demo/Torres-Bus.html\n')
+process.stdout.write('Demo autónoma: ' + relative(process.cwd(), dest) + '\n')

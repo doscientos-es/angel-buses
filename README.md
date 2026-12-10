@@ -24,6 +24,7 @@ pnpm build
 - `pnpm dev` abre TanStack Start en loopback (sin servicios de producto).
 - `pnpm build` construye TanStack Start en modo SPA y genera el HTML autónomo.
 - `pnpm build:offline` vuelve a empaquetar el HTML una vez generado el árbol de rutas.
+- `pnpm build:vercel` genera `dist-vercel/index.html`; Vercel publica ese HTML estático para las rutas de la demo. Se mantiene el archivo portable con rutas hash al abrirlo de forma local.
 - `pnpm typecheck`, `pnpm lint`, `pnpm test` comprueban código y reglas del flujo.
 - No hay variables de entorno. El selector de cuentas guarda una sesión local y controla áreas y acciones; es una simulación, no autenticación de producción. No se usan datos o documentos del CRM en la demo.
 
