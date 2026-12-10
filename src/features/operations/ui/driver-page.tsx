@@ -7,6 +7,7 @@ import { useDemoAuth } from '@/features/access'
 import { useWorkspace } from '../application/workspace'
 import { shortDate } from '../domain/operations'
 import { EmptyBlock, RouteLabel, TripPin, WorkspacePage } from './operation-primitives'
+import { RouteMapToggle } from './route-map'
 
 export function DriverPage({
   driverId,
@@ -64,14 +65,15 @@ export function DriverPage({
                   <RouteLabel trip={s.trip} />
                 </TripPin>
               </p>
+              <RouteMapToggle trip={s.trip} />
               {s.trip.origin.trim() && s.trip.destination.trim() ? (
                 <a
-                  href={`https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${encodeURIComponent(s.trip.origin)}%3B${encodeURIComponent(s.trip.destination)}`}
+                  href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(s.trip.origin)}&destination=${encodeURIComponent(s.trip.destination)}&travelmode=driving`}
                   target="_blank"
                   rel="noreferrer"
                   className="bg-primary text-primary-foreground flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold"
                 >
-                  <ExternalLink size={16} aria-hidden="true" /> Abrir ruta en OpenStreetMap
+                  <ExternalLink size={16} aria-hidden="true" /> Abrir en Google Maps
                 </a>
               ) : null}
               <ul className="border-border grid gap-2 border-t pt-3 text-[13px]">
