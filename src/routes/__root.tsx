@@ -72,7 +72,7 @@ function App() {
         <ExpensesProvider>
           <ToastProvider>
             <AccountGate />
-            <Toaster />
+            <Toaster position="bottom-right" />
           </ToastProvider>
         </ExpensesProvider>
       </WorkspaceProvider>
