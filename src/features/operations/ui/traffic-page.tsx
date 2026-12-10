@@ -23,7 +23,7 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
   const [vehicleId, setVehicle] = useState(service.vehicleId ?? '')
   const [driverId, setDriver] = useState(service.driverId ?? '')
   const [notice, setNotice] = useState('')
-  const { run, error } = useServiceAction(service.reference)
+  const { run, error, pending } = useServiceAction(service.reference)
   const { account } = useDemoAuth()
   const published = service.stage === 'published'
   const assigned = service.stage === 'assigned'
@@ -123,8 +123,10 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
               <Button
                 size="sm"
                 isDisabled={!vehicleId || !driverId || !!conflict || (!changed && assigned)}
-                onPress={() => {
-                  if (run({ kind: 'assign', vehicleId, driverId }))
+                isPending={pending}
+                pendingLabel="Guardando…"
+                onPress={async () => {
+                  if (await run({ kind: 'assign', vehicleId, driverId }))
                     setNotice('Asignación guardada. Aún no está publicada.')
                 }}
               >
@@ -133,13 +135,18 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
               <Button
                 size="sm"
                 variant={canPublish ? 'default' : 'outline'}
-                isDisabled={!canPublish || !!conflict}
-                onPress={() => run({ kind: 'publish' })}
+                isDisabled={pending || !canPublish || !!conflict}
+                onPress={() => void run({ kind: 'publish' })}
               >
                 Publicar al conductor
               </Button>
               {assigned ? (
-                <Button size="sm" variant="ghost" onPress={() => run({ kind: 'unassign' })}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  isDisabled={pending}
+                  onPress={() => void run({ kind: 'unassign' })}
+                >
                   Liberar asignación
                 </Button>
               ) : null}
@@ -164,7 +171,12 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
             ) : null}
             <div className="border-border flex flex-wrap items-center gap-3 border-t pt-3">
               {service.invoices.length === 0 ? (
-                <Button size="sm" variant="outline" onPress={() => run({ kind: 'unassign' })}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  isDisabled={pending}
+                  onPress={() => void run({ kind: 'unassign' })}
+                >
                   Retirar y liberar asignación
                 </Button>
               ) : null}

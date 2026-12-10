@@ -19,7 +19,7 @@ export function RequestDetail({ service }: { service: Service }) {
   const { account } = useDemoAuth()
   const canSeeTraffic = account ? canOpen(account, '/trafico') : false
   const { workspace, now, advanceClock } = useWorkspace()
-  const { error, run } = useServiceAction(service.reference)
+  const { error, run, pending } = useServiceAction(service.reference)
   const [edit, setEdit] = useState(false)
   const [payment, setPayment] = useState<number | null>(null)
   const paymentSubmitted = useRef(false)
@@ -30,16 +30,16 @@ export function RequestDetail({ service }: { service: Service }) {
     const value = new FormData(event.currentTarget).get('payment')
     if (typeof value !== 'string') return
     paymentSubmitted.current = true
-    if (
-      run({
-        kind: 'payment',
-        cents: Math.round(Number(value.replace(',', '.')) * 100),
-        expectedPayments: payment,
-      })
-    ) {
-      setPayment(null)
-      toast({ title: 'Pago registrado', variant: 'success' })
-    } else paymentSubmitted.current = false
+    void run({
+      kind: 'payment',
+      cents: Math.round(Number(value.replace(',', '.')) * 100),
+      expectedPayments: payment,
+    }).then((saved) => {
+      if (saved) {
+        setPayment(null)
+        toast({ title: 'Pago registrado', variant: 'success' })
+      } else paymentSubmitted.current = false
+    })
   }
   return (
     <div className="min-w-0">
@@ -78,11 +78,15 @@ export function RequestDetail({ service }: { service: Service }) {
             <TripEditor
               key={service.reference + service.stage}
               service={service}
+              pending={pending}
               onSave={(trip, cents) => {
-                if (!run({ kind: 'quote', trip, cents })) return false
-                setEdit(false)
-                toast({ title: 'Presupuesto guardado', variant: 'success' })
-                return true
+                return run({ kind: 'quote', trip, cents }).then((saved) => {
+                  if (saved) {
+                    setEdit(false)
+                    toast({ title: 'Presupuesto guardado', variant: 'success' })
+                  }
+                  return saved
+                })
               }}
             />
           ) : null}
@@ -136,7 +140,12 @@ export function RequestDetail({ service }: { service: Service }) {
                 </Button>
                 {service.stage === 'draft' ? (
                   <>
-                    <Button size="sm" onPress={() => run({ kind: 'send' })}>
+                    <Button
+                      size="sm"
+                      isPending={pending}
+                      pendingLabel="Registrando…"
+                      onPress={() => void run({ kind: 'send' })}
+                    >
                       <Send size={14} aria-hidden="true" /> Registrar envío
                     </Button>
                     {!edit && (
@@ -148,10 +157,20 @@ export function RequestDetail({ service }: { service: Service }) {
                 ) : null}
                 {service.stage === 'quoted' ? (
                   <>
-                    <Button size="sm" onPress={() => run({ kind: 'accept' })}>
+                    <Button
+                      size="sm"
+                      isPending={pending}
+                      pendingLabel="Confirmando…"
+                      onPress={() => void run({ kind: 'accept' })}
+                    >
                       <Check size={15} aria-hidden="true" /> Confirmar reserva
                     </Button>
-                    <Button size="sm" variant="outline" onPress={() => run({ kind: 'deny' })}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      isDisabled={pending}
+                      onPress={() => void run({ kind: 'deny' })}
+                    >
                       <X size={15} aria-hidden="true" /> Denegar
                     </Button>
                     {!edit && (
@@ -238,6 +257,8 @@ export function RequestDetail({ service }: { service: Service }) {
           }}
           title="Registrar pago externo"
           submitLabel="Guardar pago"
+          pendingLabel="Guardando…"
+          isPending={pending}
           cancelLabel="Cancelar"
           onSubmit={savePayment}
         >

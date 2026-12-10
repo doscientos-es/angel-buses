@@ -83,7 +83,7 @@ function Review({
   onDocument: (id: string) => void
 }) {
   const [dialog, setDialog] = useState(false)
-  const { run, error } = useServiceAction(service.reference)
+  const { run, error, pending } = useServiceAction(service.reference)
   const options = invoiceOptions(service)
   const [kind, setKind] = useState<InvoiceKind>(options[0]?.kind ?? 'single')
   const invoice =
@@ -168,8 +168,10 @@ function Review({
         title="Preparar factura"
         cancelLabel="Cancelar"
         submitLabel="Generar documento"
-        onSubmit={() => {
-          if (run({ kind: 'invoice', invoiceKind: kind })) {
+        pendingLabel="Generando…"
+        isPending={pending}
+        onSubmit={async () => {
+          if (await run({ kind: 'invoice', invoiceKind: kind })) {
             setDialog(false)
             onDocument(service.reference + '-F' + (service.invoices.length + 1))
           }

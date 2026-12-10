@@ -14,16 +14,16 @@ const channels: Channel[] = ['Correo', 'WhatsApp', 'Web', 'Teléfono']
 export function RequestManageActions({ service }: { service: Service }) {
   const { account } = useDemoAuth()
   const { remove } = useWorkspace()
-  const { run, error } = useServiceAction(service.reference)
+  const { run, error, pending } = useServiceAction(service.reference)
   const [mode, setMode] = useState<'edit' | 'delete' | null>(null)
   const [channel, setChannel] = useState<Channel>(service.channel)
   const [removeError, setRemoveError] = useState('')
   const locked = service.invoices.length > 0
   if (!canChange(account, 'edit') && !canChange(account, 'remove')) return null
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget)
-    const done = run({
+    const done = await run({
       kind: 'edit',
       customer: String(data.get('customer') ?? ''),
       message: String(data.get('message') ?? ''),
@@ -77,6 +77,8 @@ export function RequestManageActions({ service }: { service: Service }) {
         onOpenChange={(open) => !open && setMode(null)}
         title={'Editar ' + service.reference}
         submitLabel="Guardar cambios"
+        pendingLabel="Guardando…"
+        isPending={pending}
         cancelLabel="Cancelar"
         onSubmit={save}
       >
