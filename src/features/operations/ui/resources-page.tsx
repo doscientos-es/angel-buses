@@ -64,9 +64,9 @@ export function ResourcesPage() {
     const data = new FormData(event.currentTarget)
     const id = target?.id
     if (kind === 'drivers')
-      run({ kind: 'saveDriver', id, name: text(data, 'name') }, 'Conductor guardado')
+      void run({ kind: 'saveDriver', id, name: text(data, 'name') }, 'Conductor guardado')
     else
-      run(
+      void run(
         {
           kind: 'saveVehicle',
           id,
@@ -167,7 +167,7 @@ export function ResourcesPage() {
         open={editing?.mode === 'new' || editing?.mode === 'edit'}
         onOpenChange={(open) => !open && close()}
         title={(editing?.mode === 'edit' ? 'Editar ' : 'Añadir ') + noun}
-        submitLabel="Guardar"
+        submitLabel="Guardar"`n        pendingLabel="Guardando…"`n        isPending={saving}
         cancelLabel="Cancelar"
         onSubmit={save}
       >
@@ -221,7 +221,7 @@ export function ResourcesPage() {
         open={editing?.mode === 'delete'}
         onOpenChange={(open) => !open && close()}
         title={'Eliminar ' + noun}
-        submitLabel="Eliminar"
+        submitLabel="Eliminar"`n        pendingLabel="Eliminando…"`n        isPending={saving}
         cancelLabel="Cancelar"
         onSubmit={() =>
           target &&
