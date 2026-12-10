@@ -19,18 +19,17 @@ export function RequestDetail({ service }: { service: Service }) {
   const { account } = useDemoAuth()
   const canSeeTraffic = account ? canOpen(account, '/trafico') : false
   const { workspace, now, advanceClock } = useWorkspace()
-  const { error, run } = useServiceAction(service.reference)
+  const { error, run, pending } = useServiceAction(service.reference)
   const [edit, setEdit] = useState(false)
   const [payment, setPayment] = useState(false)
   const quote = service.quoteCents ?? 0
 
   function savePayment(event: FormEvent<HTMLFormElement>) {
     const value = new FormData(event.currentTarget).get('payment')
-    if (
-      typeof value === 'string' &&
-      run({ kind: 'payment', cents: Math.round(Number(value.replace(',', '.')) * 100) })
+    if (typeof value !== 'string') return
+    void run({ kind: 'payment', cents: Math.round(Number(value.replace(',', '.')) * 100) }).then(
+      (saved) => saved && setPayment(false),
     )
-      setPayment(false)
   }
   return (
     <div className="min-w-0">
@@ -69,8 +68,9 @@ export function RequestDetail({ service }: { service: Service }) {
             <TripEditor
               key={service.reference + service.stage}
               service={service}
+              pending={pending}
               onSave={(trip, cents) => {
-                if (run({ kind: 'quote', trip, cents })) setEdit(false)
+                void run({ kind: 'quote', trip, cents }).then((saved) => saved && setEdit(false))
               }}
             />
           ) : null}
@@ -124,7 +124,12 @@ export function RequestDetail({ service }: { service: Service }) {
                 </Button>
                 {service.stage === 'draft' ? (
                   <>
-                    <Button size="sm" onPress={() => run({ kind: 'send' })}>
+                    <Button
+                      size="sm"
+                      isPending={pending}
+                      pendingLabel="Registrando…"
+                      onPress={() => void run({ kind: 'send' })}
+                    >
                       <Send size={14} aria-hidden="true" /> Registrar envío
                     </Button>
                     {!edit && (
@@ -136,10 +141,20 @@ export function RequestDetail({ service }: { service: Service }) {
                 ) : null}
                 {service.stage === 'quoted' ? (
                   <>
-                    <Button size="sm" onPress={() => run({ kind: 'accept' })}>
+                    <Button
+                      size="sm"
+                      isPending={pending}
+                      pendingLabel="Confirmando…"
+                      onPress={() => void run({ kind: 'accept' })}
+                    >
                       <Check size={15} aria-hidden="true" /> Confirmar reserva
                     </Button>
-                    <Button size="sm" variant="outline" onPress={() => run({ kind: 'deny' })}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      isDisabled={pending}
+                      onPress={() => void run({ kind: 'deny' })}
+                    >
                       <X size={15} aria-hidden="true" /> Denegar
                     </Button>
                     {!edit && (
@@ -217,6 +232,8 @@ export function RequestDetail({ service }: { service: Service }) {
           onOpenChange={setPayment}
           title="Registrar pago externo"
           submitLabel="Guardar pago"
+          pendingLabel="Guardando…"
+          isPending={pending}
           cancelLabel="Cancelar"
           onSubmit={savePayment}
         >

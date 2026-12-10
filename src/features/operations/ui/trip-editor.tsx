@@ -2,30 +2,39 @@ import { Button, TextField } from '@doscientos/ui'
 import { Sparkles } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
-import { defaultQuote, localAssistant } from '../application/service-hooks'
+import { defaultQuote, localAssistant, simulateLatency } from '../application/service-hooks'
 import { money, type Service, type Trip } from '../domain/operations'
 
 export function TripEditor({
   service,
   onSave,
+  pending = false,
 }: {
   service: Service
   onSave: (trip: Trip, cents: number) => void
+  /** El servidor está guardando: se bloquea el envío para evitar duplicados. */
+  pending?: boolean
 }) {
   const [trip, setTrip] = useState<Trip>(service.trip)
   const [amount, setAmount] = useState(service.quoteCents ? String(service.quoteCents / 100) : '')
   const [show, setShow] = useState(service.stage === 'draft' || Boolean(service.trip.origin))
   const [assisted, setAssisted] = useState(false)
+  const [extracting, setExtracting] = useState(false)
   const estimate = defaultQuote(trip)
   const field = (key: keyof Trip, value: string | number) =>
     setTrip((previous) => ({ ...previous, [key]: value }))
-  function assist() {
+  async function assist() {
+    if (extracting) return
+    setExtracting(true)
+    setAssisted(false)
+    await simulateLatency('ai')
     const suggested = localAssistant.extract(service.message)
     setTrip(suggested)
     const cents = defaultQuote(suggested)
     setAmount(cents ? String(cents / 100) : '')
     setShow(true)
     setAssisted(true)
+    setExtracting(false)
   }
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -43,18 +52,29 @@ export function TripEditor({
               Rellenar a mano
             </Button>
           ) : null}
-          <Button size="sm" variant={show ? 'outline' : 'default'} onPress={assist}>
+          <Button
+            size="sm"
+            variant={show ? 'outline' : 'default'}
+            isPending={extracting}
+            pendingLabel="Analizando mensaje…"
+            onPress={() => void assist()}
+          >
             <Sparkles aria-hidden="true" size={15} /> Extraer datos con IA
           </Button>
         </div>
       </div>
-      {assisted ? (
+      {extracting ? (
+        <p role="status" className="text-muted-foreground mt-2 text-xs">
+          La IA está leyendo la solicitud y buscando fecha, ruta, horas y viajeros…
+        </p>
+      ) : null}
+      {assisted && !extracting ? (
         <p role="status" className="text-muted-foreground mt-2 text-xs">
           Datos extraídos. Revísalos antes de guardar.
         </p>
       ) : null}
       {show ? (
-        <form className="mt-4 grid min-w-0 gap-3" onSubmit={submit}>
+        <form className="mt-4 grid min-w-0 gap-3" onSubmit={submit} aria-busy={extracting}>
           <div className="grid min-w-0 grid-cols-2 gap-3">
             <TextField
               name="origin"
@@ -156,7 +176,13 @@ export function TripEditor({
                 </Button>
               ) : null}
             </div>
-            <Button type="submit" size="sm">
+            <Button
+              type="submit"
+              size="sm"
+              isPending={pending}
+              pendingLabel="Guardando…"
+              isDisabled={extracting}
+            >
               Guardar presupuesto
             </Button>
           </div>
