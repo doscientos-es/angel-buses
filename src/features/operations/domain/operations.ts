@@ -22,7 +22,7 @@ export type Trip = {
 }
 export type TimelineEvent = { title: string; date: string }
 export type InvoiceKind = 'single' | 'deposit' | 'balance'
-export type DemoInvoice = { id: string; kind: InvoiceKind; cents: number }
+export type DemoInvoice = { id: string; kind: InvoiceKind; cents: number; issuedAt?: number }
 export type Service = {
   reference: string
   customer: string

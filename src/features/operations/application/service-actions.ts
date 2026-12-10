@@ -180,7 +180,7 @@ export function applyServiceAction(
       const id = s.reference + '-F' + (s.invoices.length + 1)
       return update(
         s,
-        { invoices: [...s.invoices, { id, kind: next.kind, cents: next.cents }] },
+        { invoices: [...s.invoices, { id, kind: next.kind, cents: next.cents, issuedAt: now }] },
         'Documento de facturación preparado',
       )
     }

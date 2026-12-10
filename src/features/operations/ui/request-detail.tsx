@@ -1,12 +1,24 @@
-import { Button, Card, CardContent, FormDialog, TextField, toast } from '@doscientos/ui'
+import {
+  Button,
+  Card,
+  CardContent,
+  FormDialog,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  TextField,
+  toast,
+} from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Check, History, Mail, Printer, Send, X } from 'lucide-react'
+import { ArrowRight, Check, Mail, Printer, Send, X } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { canOpen, useDemoAuth } from '@/features/access'
 
 import { useServiceAction } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
+import { statusLabels } from '../domain/confirmation'
 import { isBooked, money, shortDate, suggestedDeposit, type Service } from '../domain/operations'
 import { ConfirmationPanel } from './confirmation-panel'
 import { RouteLabel, StatusBadge } from './operation-primitives'
@@ -21,6 +33,7 @@ export function RequestDetail({ service }: { service: Service }) {
   const { workspace, now, advanceClock } = useWorkspace()
   const { error, run, pending } = useServiceAction(service.reference)
   const [edit, setEdit] = useState(false)
+  const [tab, setTab] = useState('summary')
   const [payment, setPayment] = useState<number | null>(null)
   const paymentSubmitted = useRef(false)
   const quote = service.quoteCents ?? 0
@@ -60,195 +73,225 @@ export function RequestDetail({ service }: { service: Service }) {
               <RequestManageActions service={service} />
             </div>
           </header>
-          {service.message ? (
-            <section
-              aria-label="Consulta original"
-              className="bg-muted/70 mx-4 mb-3 rounded-lg p-3 sm:mx-5"
+          <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(String(key))}>
+            <TabsList
+              aria-label="Secciones de la solicitud"
+              className="border-border border-b px-4 sm:px-5"
             >
-              <p className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs font-medium">
-                <Mail size={14} aria-hidden="true" />
-                {service.channel} <span aria-hidden="true">·</span> {service.received}
-              </p>
-              <p className="text-sm leading-6 wrap-anywhere whitespace-pre-line">
-                {service.message}
-              </p>
-            </section>
-          ) : null}
-          {service.stage === 'new' || edit ? (
-            <TripEditor
-              key={service.reference + service.stage}
-              service={service}
-              pending={pending}
-              onSave={(trip, cents) => {
-                return run({ kind: 'quote', trip, cents }).then((saved) => {
-                  if (saved) {
-                    setEdit(false)
-                    toast({ title: 'Presupuesto guardado', variant: 'success' })
-                  }
-                  return saved
-                })
-              }}
-            />
-          ) : null}
-          {service.stage !== 'new' ? (
-            <section
-              className="border-border grid gap-3 border-t px-4 py-3 sm:px-5"
-              aria-label="Presupuesto y reserva"
-            >
-              {quote > 0 && (
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold">
-                      <RouteLabel trip={service.trip} />
+              <TabsTrigger id="summary">Resumen</TabsTrigger>
+              {service.confirmation ? (
+                <TabsTrigger id="confirmation">Confirmación</TabsTrigger>
+              ) : null}
+              <TabsTrigger id="history">Historial · {service.events.length}</TabsTrigger>
+            </TabsList>
+            <TabsContent id="summary" className="grid gap-3 py-3">
+              {service.message ? (
+                <section
+                  aria-label="Consulta original"
+                  className="bg-muted/70 mx-4 mb-3 rounded-lg p-3 sm:mx-5"
+                >
+                  <p className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs font-medium">
+                    <Mail size={14} aria-hidden="true" />
+                    {service.channel} <span aria-hidden="true">·</span> {service.received}
+                  </p>
+                  <p className="text-sm leading-6 wrap-anywhere whitespace-pre-line">
+                    {service.message}
+                  </p>
+                </section>
+              ) : null}
+              {service.stage === 'new' || edit ? (
+                <TripEditor
+                  key={service.reference + service.stage}
+                  service={service}
+                  pending={pending}
+                  onSave={(trip, cents) => {
+                    return run({ kind: 'quote', trip, cents }).then((saved) => {
+                      if (saved) {
+                        setEdit(false)
+                        toast({ title: 'Presupuesto guardado', variant: 'success' })
+                      }
+                      return saved
+                    })
+                  }}
+                />
+              ) : null}
+              {service.stage !== 'new' ? (
+                <section
+                  className="border-border grid gap-3 border-t px-4 py-3 sm:px-5"
+                  aria-label="Presupuesto y reserva"
+                >
+                  {quote > 0 && (
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold">
+                          <RouteLabel trip={service.trip} />
+                        </p>
+                        <p className="text-muted-foreground mt-1 text-xs">
+                          {shortDate(service.trip.date)} · {service.trip.departure} ·{' '}
+                          {service.trip.passengers} viajeros
+                        </p>
+                      </div>
+                      <span className="text-lg font-bold tabular-nums">{money(quote)}</span>
+                    </div>
+                  )}
+                  {service.confirmation ? (
+                    <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+                      Confirmación del cliente:{' '}
+                      <strong className="text-foreground font-semibold">
+                        {statusLabels[service.confirmation.status]}
+                      </strong>
+                      <button
+                        type="button"
+                        className="text-primary font-semibold underline-offset-2 hover:underline"
+                        onClick={() => setTab('confirmation')}
+                      >
+                        Ver plazos y avisos
+                      </button>
                     </p>
-                    <p className="text-muted-foreground mt-1 text-xs">
-                      {shortDate(service.trip.date)} · {service.trip.departure} ·{' '}
-                      {service.trip.passengers} viajeros
+                  ) : null}
+                  {service.stage === 'denied' ? (
+                    <p className="text-muted-foreground text-xs">
+                      Solicitud denegada: los avisos pendientes se han cancelado.
                     </p>
+                  ) : null}
+                  {booked ? (
+                    <dl className="bg-muted/70 grid grid-cols-3 gap-2 rounded-lg p-2.5 text-xs">
+                      <div>
+                        <dt className="text-muted-foreground">Anticipo inicial</dt>
+                        <dd className="mt-1 font-semibold tabular-nums">
+                          {money(service.advanceCents ?? suggestedDeposit(quote))}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Pagado</dt>
+                        <dd className="mt-1 font-semibold tabular-nums">
+                          {money(service.payments)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Pendiente</dt>
+                        <dd className="mt-1 font-semibold tabular-nums">
+                          {money(quote - service.payments)}
+                        </dd>
+                      </div>
+                    </dl>
+                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant="ghost" onPress={() => window.print()}>
+                      <Printer aria-hidden="true" size={14} /> Imprimir presupuesto
+                    </Button>
+                    {service.stage === 'draft' ? (
+                      <>
+                        <Button
+                          size="sm"
+                          isPending={pending}
+                          pendingLabel="Registrando…"
+                          onPress={() => void run({ kind: 'send' })}
+                        >
+                          <Send size={14} aria-hidden="true" /> Registrar envío
+                        </Button>
+                        {!edit && (
+                          <Button size="sm" variant="outline" onPress={() => setEdit(true)}>
+                            Editar presupuesto
+                          </Button>
+                        )}
+                      </>
+                    ) : null}
+                    {service.stage === 'quoted' ? (
+                      <>
+                        <Button
+                          size="sm"
+                          isPending={pending}
+                          pendingLabel="Confirmando…"
+                          onPress={() => void run({ kind: 'accept' })}
+                        >
+                          <Check size={15} aria-hidden="true" /> Confirmar reserva
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          isDisabled={pending}
+                          onPress={() => void run({ kind: 'deny' })}
+                        >
+                          <X size={15} aria-hidden="true" /> Denegar
+                        </Button>
+                        {!edit && (
+                          <Button size="sm" variant="outline" onPress={() => setEdit(true)}>
+                            Revisar presupuesto
+                          </Button>
+                        )}
+                      </>
+                    ) : null}
+                    {booked ? (
+                      <>
+                        {canSeeTraffic ? (
+                          <Link
+                            to="/trafico"
+                            search={{ ref: service.reference }}
+                            className="bg-primary text-primary-foreground inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold"
+                          >
+                            Abrir en Tráfico <ArrowRight size={14} aria-hidden="true" />
+                          </Link>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">
+                            Reserva disponible para Tráfico.
+                          </span>
+                        )}
+                        {service.payments < quote && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onPress={() => {
+                              paymentSubmitted.current = false
+                              setPayment(service.payments)
+                            }}
+                          >
+                            Registrar pago externo
+                          </Button>
+                        )}
+                        {!edit && service.stage === 'booked' && (
+                          <Button size="sm" variant="ghost" onPress={() => setEdit(true)}>
+                            Revisar datos
+                          </Button>
+                        )}
+                      </>
+                    ) : null}
                   </div>
-                  <span className="text-lg font-bold tabular-nums">{money(quote)}</span>
-                </div>
-              )}
-              {service.stage === 'denied' ? (
-                <p className="text-muted-foreground text-xs">
-                  Solicitud denegada: los avisos pendientes se han cancelado.
+                </section>
+              ) : null}
+              {error && payment === null ? (
+                <p
+                  role="alert"
+                  className="mx-4 rounded-md bg-[#fff0f2] px-3 py-2 text-sm text-[#8e2533] sm:mx-5"
+                >
+                  {error}
                 </p>
               ) : null}
-              {booked ? (
-                <dl className="bg-muted/70 grid grid-cols-3 gap-2 rounded-lg p-2.5 text-xs">
-                  <div>
-                    <dt className="text-muted-foreground">Anticipo inicial</dt>
-                    <dd className="mt-1 font-semibold tabular-nums">
-                      {money(service.advanceCents ?? suggestedDeposit(quote))}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Pagado</dt>
-                    <dd className="mt-1 font-semibold tabular-nums">{money(service.payments)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Pendiente</dt>
-                    <dd className="mt-1 font-semibold tabular-nums">
-                      {money(quote - service.payments)}
-                    </dd>
-                  </div>
-                </dl>
-              ) : null}
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="ghost" onPress={() => window.print()}>
-                  <Printer aria-hidden="true" size={14} /> Imprimir presupuesto
-                </Button>
-                {service.stage === 'draft' ? (
-                  <>
-                    <Button
-                      size="sm"
-                      isPending={pending}
-                      pendingLabel="Registrando…"
-                      onPress={() => void run({ kind: 'send' })}
-                    >
-                      <Send size={14} aria-hidden="true" /> Registrar envío
-                    </Button>
-                    {!edit && (
-                      <Button size="sm" variant="outline" onPress={() => setEdit(true)}>
-                        Editar presupuesto
-                      </Button>
-                    )}
-                  </>
-                ) : null}
-                {service.stage === 'quoted' ? (
-                  <>
-                    <Button
-                      size="sm"
-                      isPending={pending}
-                      pendingLabel="Confirmando…"
-                      onPress={() => void run({ kind: 'accept' })}
-                    >
-                      <Check size={15} aria-hidden="true" /> Confirmar reserva
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      isDisabled={pending}
-                      onPress={() => void run({ kind: 'deny' })}
-                    >
-                      <X size={15} aria-hidden="true" /> Denegar
-                    </Button>
-                    {!edit && (
-                      <Button size="sm" variant="outline" onPress={() => setEdit(true)}>
-                        Revisar presupuesto
-                      </Button>
-                    )}
-                  </>
-                ) : null}
-                {booked ? (
-                  <>
-                    {canSeeTraffic ? (
-                      <Link
-                        to="/trafico"
-                        search={{ ref: service.reference }}
-                        className="bg-primary text-primary-foreground inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold"
-                      >
-                        Abrir en Tráfico <ArrowRight size={14} aria-hidden="true" />
-                      </Link>
-                    ) : (
-                      <span className="text-muted-foreground text-xs">
-                        Reserva disponible para Tráfico.
-                      </span>
-                    )}
-                    {service.payments < quote && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onPress={() => {
-                          paymentSubmitted.current = false
-                          setPayment(service.payments)
-                        }}
-                      >
-                        Registrar pago externo
-                      </Button>
-                    )}
-                    {!edit && service.stage === 'booked' && (
-                      <Button size="sm" variant="ghost" onPress={() => setEdit(true)}>
-                        Revisar datos
-                      </Button>
-                    )}
-                  </>
-                ) : null}
-              </div>
-            </section>
-          ) : null}
-          {service.confirmation ? (
-            <ConfirmationPanel
-              confirmation={service.confirmation}
-              now={now}
-              clockOffsetMs={workspace.clockOffsetMs}
-              onAdvance={account?.role === 'admin' ? advanceClock : undefined}
-            />
-          ) : null}
-          {error && payment === null ? (
-            <p
-              role="alert"
-              className="mx-4 mb-4 rounded-md bg-[#fff0f2] px-3 py-2 text-sm text-[#8e2533]"
-            >
-              {error}
-            </p>
-          ) : null}
-          <section className="border-border border-t px-4 py-3 sm:px-5" aria-label="Historial">
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold">
-              <History size={15} aria-hidden="true" /> Historial
-            </h3>
-            <ul className="mt-2 grid gap-2">
-              {service.events.slice(0, 5).map((event, index) => (
-                <li
-                  key={event.date + String(index)}
-                  className="border-border border-l-2 pl-2.5 text-xs leading-5"
-                >
-                  <p>{event.title}</p>
-                  <p className="text-muted-foreground">{event.date}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
+            </TabsContent>
+            {service.confirmation ? (
+              <TabsContent id="confirmation" className="[&>section]:border-t-0">
+                <ConfirmationPanel
+                  confirmation={service.confirmation}
+                  now={now}
+                  clockOffsetMs={workspace.clockOffsetMs}
+                  onAdvance={account?.role === 'admin' ? advanceClock : undefined}
+                />
+              </TabsContent>
+            ) : null}
+            <TabsContent id="history" className="px-4 py-4 sm:px-5">
+              <ol className="grid gap-3" aria-label="Historial de la solicitud">
+                {service.events.map((event, index) => (
+                  <li
+                    key={event.date + String(index)}
+                    className="border-border border-l-2 pl-3 text-sm leading-5"
+                  >
+                    <p>{event.title}</p>
+                    <p className="text-muted-foreground text-xs">{event.date}</p>
+                  </li>
+                ))}
+              </ol>
+            </TabsContent>
+          </Tabs>
         </CardContent>
         <FormDialog
           open={payment !== null}
