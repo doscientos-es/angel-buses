@@ -167,7 +167,9 @@ export function ResourcesPage() {
         open={editing?.mode === 'new' || editing?.mode === 'edit'}
         onOpenChange={(open) => !open && close()}
         title={(editing?.mode === 'edit' ? 'Editar ' : 'Añadir ') + noun}
-        submitLabel="Guardar"`n        pendingLabel="Guardando…"`n        isPending={saving}
+        submitLabel="Guardar"
+        pendingLabel="Guardando…"
+        isPending={saving}
         cancelLabel="Cancelar"
         onSubmit={save}
       >
