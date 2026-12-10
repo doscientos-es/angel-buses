@@ -118,17 +118,6 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
                     onOpenReceipt={(index) => setViewer({ expense, index })}
                     actions={
                       <>
-                        <IconButton
-                          label={
-                            expense.status === 'pending' ? 'Revisar gasto' : 'Ver detalle del gasto'
-                          }
-                          size="icon-sm"
-                          variant="ghost"
-                          className="size-10"
-                          onPress={() => setReviewId(expense.id)}
-                        >
-                          <FileText size={16} aria-hidden="true" />
-                        </IconButton>
                         {expense.status === 'pending' ? (
                           <IconButton
                             label="Aprobar gasto"
@@ -143,6 +132,18 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
                             <Check size={16} aria-hidden="true" />
                           </IconButton>
                         ) : null}
+                        {/* El detalle va siempre en el extremo derecho, aunque no haya «Aprobar». */}
+                        <IconButton
+                          label={
+                            expense.status === 'pending' ? 'Revisar gasto' : 'Ver detalle del gasto'
+                          }
+                          size="icon-sm"
+                          variant="ghost"
+                          className="size-10"
+                          onPress={() => setReviewId(expense.id)}
+                        >
+                          <FileText size={16} aria-hidden="true" />
+                        </IconButton>
                       </>
                     }
                   />
