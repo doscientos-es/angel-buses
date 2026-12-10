@@ -52,8 +52,8 @@ export function shiftCalendarPeriod(date: string, view: TrafficView, offset: -1 
 export function periodLabel(date: string, view: TrafficView) {
   const format = view === 'mes' ? headingMonth : headingDay
   if (view !== 'semana') return format.format(utc(date))
-  const [start, ...rest] = calendarDates(date, view)
-  return headingWeek.formatRange(utc(start!), utc(rest.at(-1)!))
+  const start = firstOfWeek(date)
+  return headingWeek.formatRange(utc(start), utc(shiftCalendarDay(start, 6)))
 }
 export const shortWeekday = (date: string) => weekdayShort.format(utc(date))
 export const labeledDay = (date: string) => weekdayLong.format(utc(date))

@@ -162,10 +162,11 @@ function MonthGrid({
                 (outside ? 'bg-muted text-muted-foreground' : 'bg-background')
               }
             >
-              <button
-                type="button"
-                className="focus-visible:ring-ring flex min-h-11 w-full items-center justify-center gap-1 rounded px-1 text-[11px] font-semibold focus-visible:ring-2 sm:text-xs md:justify-start md:px-2"
-                onClick={() => onDate(day)}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="focus-visible:ring-ring flex !min-h-11 w-full !min-w-0 items-center !justify-center !gap-0 rounded !px-0.5 !text-xs font-semibold focus-visible:ring-2 md:!justify-start md:!px-2"
+                onPress={() => onDate(day)}
                 aria-pressed={day === date}
                 aria-current={day === today ? 'date' : undefined}
                 aria-label={
@@ -192,7 +193,7 @@ function MonthGrid({
                     {services.length}
                   </span>
                 ) : null}
-              </button>
+              </Button>
               <div className="hidden gap-1 px-1 md:grid">
                 {services.slice(0, 2).map((service) => (
                   <div key={service.reference} className="min-w-0">
@@ -207,13 +208,14 @@ function MonthGrid({
                   </div>
                 ))}
                 {services.length > 2 ? (
-                  <button
-                    type="button"
-                    onClick={() => onDate(day)}
-                    className="text-muted-foreground text-left text-[11px] hover:underline"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => onDate(day)}
+                    className="text-muted-foreground !min-h-7 w-fit !justify-start !px-1 !text-xs hover:underline"
                   >
                     +{services.length - 2} más
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             </div>
@@ -275,7 +277,7 @@ function TimelineGrid({
     <>
       <div
         className="overflow-x-auto overscroll-x-contain"
-        tabIndex={days.length > 1 ? 0 : undefined}
+        role="region"
         aria-label="Calendario por horas"
       >
         <div className="min-w-max">

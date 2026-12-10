@@ -1,6 +1,6 @@
 export { WorkspaceProvider, useWorkspace } from './application/workspace'
-export { InboxPage, type InboxSearch } from './ui/inbox-page'
-export { parseResourcesSearch, parseTrafficSearch } from './domain/list-query'
+export { InboxPage } from './ui/inbox-page'
+export { parseInboxSearch, parseResourcesSearch, parseTrafficSearch, type InboxSearch } from './domain/list-query'
 export { TrafficPage } from './ui/traffic-page'
 export { BillingPage } from './ui/billing-page'
 export { DriverPage } from './ui/driver-page'

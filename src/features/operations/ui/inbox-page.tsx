@@ -14,7 +14,9 @@ import { ArrowRight, Inbox, Mail, MessageCircle, Phone, Plus, Globe2 } from 'luc
 import { useState, type FormEvent } from 'react'
 
 import { useWorkspace } from '../application/workspace'
-import { isBooked, money, shortDate, type Channel, type Service } from '../domain/operations'
+import { type InboxSearch, queryRequests, requestOrders } from '../domain/list-query'
+import { money, shortDate, type Channel } from '../domain/operations'
+import { ListPagination, nextOrder, SortControl, SortField } from './operation-list-controls'
 import { EmptyBlock, RouteLabel, StatusBadge, WorkspacePage } from './operation-primitives'
 import { RequestDetail } from './request-detail'
 
@@ -32,29 +34,6 @@ const filters = [
   { id: 'booked', label: 'Reservas' },
   { id: 'denied', label: 'Denegadas' },
 ] as const
-export type InboxSearch = {
-  ref?: string
-  q?: string
-  estado?: 'new' | 'quotes' | 'booked' | 'denied'
-}
-
-function matches(row: Service, search: InboxSearch) {
-  const q = search.q?.trim().toLowerCase()
-  if (
-    q &&
-    ![row.customer, row.reference, row.trip.origin, row.trip.destination, row.message]
-      .join(' ')
-      .toLowerCase()
-      .includes(q)
-  )
-    return false
-  if (search.estado === 'new') return row.stage === 'new'
-  if (search.estado === 'quotes') return row.stage === 'draft' || row.stage === 'quoted'
-  if (search.estado === 'booked') return isBooked(row)
-  if (search.estado === 'denied') return row.stage === 'denied'
-  return true
-}
-
 export function InboxPage({
   search,
   onSearch,
@@ -69,7 +48,11 @@ export function InboxPage({
   const [dialog, setDialog] = useState(false)
   const [channel, setChannel] = useState<Channel>('Correo')
   const [formError, setFormError] = useState('')
-  const visible = workspace.services.filter((row) => matches(row, search))
+  const result = queryRequests(workspace.services, search)
+  const { rows, total } = result
+  const channelFilters = [{ id: '', label: 'Todos los canales' }, ...channels]
+  const applyOrder = (key: NonNullable<InboxSearch['orden']>) =>
+    onSearch({ ...search, ref: undefined, ...nextOrder(search, key) })
   const count = workspace.services.filter((row) => row.stage === 'new').length
 
   function create(event: FormEvent<HTMLFormElement>) {
@@ -95,7 +78,7 @@ export function InboxPage({
         actions={
           <Link
             to="/"
-            search={{ q: search.q, estado: search.estado }}
+            search={{ ...search, ref: undefined }}
             className="text-primary text-sm font-semibold"
           >
             ← Volver a solicitudes
@@ -127,7 +110,7 @@ export function InboxPage({
         </Button>
       }
     >
-      <div className="queue-toolbar no-print grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-center">
+      <div className="queue-toolbar no-print grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <nav
           className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto pb-0.5"
           aria-label="Filtrar solicitudes"
@@ -136,7 +119,7 @@ export function InboxPage({
             <Link
               key={label}
               to="/"
-              search={{ q: search.q, estado: id }}
+              search={{ ...search, ref: undefined, estado: id, pagina: undefined }}
               aria-current={search.estado === id ? 'true' : undefined}
               className={
                 'flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold ' +
@@ -154,13 +137,37 @@ export function InboxPage({
             </Link>
           ))}
         </nav>
-        <SearchField
-          aria-label="Buscar solicitudes"
-          placeholder="Cliente o referencia"
-          className="w-full min-w-0"
-          value={search.q ?? ''}
-          onChange={(q) => onSearch({ ...search, ref: undefined, q: q || undefined })}
-        />
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
+          <SelectField
+            label="Canal"
+            aria-label="Filtrar solicitudes por canal"
+            className="min-w-0 flex-1 sm:w-36"
+            items={channelFilters}
+            getItemKey={(item) => item.id}
+            getItemLabel={(item) => item.label}
+            value={search.canal ?? ''}
+            onChange={(value) => {
+              const canal = channels.find(({ id }) => id === value)?.id
+              onSearch({ ...search, canal, ref: undefined, pagina: undefined })
+            }}
+          />
+          <SortField
+            state={search}
+            options={requestOrders}
+            defaultLabel="Recientes primero"
+            onChange={(next) => onSearch({ ...search, ...next, ref: undefined })}
+            className="min-w-0 flex-1 min-[1040px]:hidden"
+          />
+          <SearchField
+            aria-label="Buscar solicitudes"
+            placeholder="Cliente o referencia"
+            className="w-full min-w-0 sm:w-48"
+            value={search.q ?? ''}
+            onChange={(q) =>
+              onSearch({ ...search, ref: undefined, q: q || undefined, pagina: undefined })
+            }
+          />
+        </div>
       </div>
       <Card
         variant="flat"
@@ -172,26 +179,28 @@ export function InboxPage({
               <Inbox size={14} aria-hidden="true" /> Bandeja
             </h2>
             <span className="tabular-nums">
-              {visible.length} {visible.length === 1 ? 'solicitud' : 'solicitudes'}
+              {total} {total === 1 ? 'solicitud' : 'solicitudes'}
             </span>
           </div>
           <div
-            aria-hidden="true"
+            aria-label="Ordenar solicitudes"
             className="request-grid border-border bg-muted/40 text-muted-foreground hidden items-center gap-3 border-b px-3 py-1.5 text-[11px] font-semibold min-[1040px]:grid"
           >
-            <span>Cliente</span>
-            <span>Trayecto</span>
-            <span>Fecha</span>
-            <span>Estado</span>
-            <span className="text-right">Importe</span>
+            {requestOrders.map(({ id, label }) => (
+              <SortControl
+                key={id}
+                id={id}
+                state={search}
+                label={label}
+                onOrder={applyOrder}
+                align={id === 'importe' ? 'end' : 'start'}
+              />
+            ))}
             <span />
           </div>
-          {visible.length ? (
-            <ul
-              className="divide-border max-h-[calc(100dvh-180px)] divide-y overflow-auto overscroll-contain md:max-h-[calc(100dvh-130px)]"
-              aria-label="Solicitudes"
-            >
-              {visible.map((row) => {
+          {rows.length ? (
+            <ul className="divide-border divide-y" aria-label="Solicitudes">
+              {rows.map((row) => {
                 const Icon = icons[row.channel]
                 return (
                   <li key={row.reference}>
@@ -250,6 +259,7 @@ export function InboxPage({
               </Button>
             </div>
           )}
+          <ListPagination {...result} onPage={(pagina) => onSearch({ ...search, pagina })} />
         </CardContent>
       </Card>
 

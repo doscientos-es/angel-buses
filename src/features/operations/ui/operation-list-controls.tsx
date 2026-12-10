@@ -25,18 +25,19 @@ export function SortControl<K extends string>({
   const Icon = active ? (state.dir === 'desc' ? ArrowDown : ArrowUp) : ArrowDownUp
   const next = active && state.dir !== 'desc' ? 'descendente' : 'ascendente'
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       aria-label={'Ordenar por ' + label.toLocaleLowerCase('es') + ' en orden ' + next}
       aria-pressed={active}
-      onClick={() => onOrder(id)}
+      onPress={() => onOrder(id)}
       className={
-        'hover:text-foreground focus-visible:ring-ring flex min-h-8 w-fit items-center gap-1 rounded px-1 focus-visible:ring-2 ' +
+        'hover:text-foreground focus-visible:ring-ring flex !min-h-8 w-fit !min-w-0 items-center !gap-1 rounded !px-1 !text-xs focus-visible:ring-2 ' +
         (align === 'end' ? 'justify-self-end' : '')
       }
     >
       {label} <Icon size={12} aria-hidden="true" />
-    </button>
+    </Button>
   )
 }
 export function SortField<K extends string>({
