@@ -3,6 +3,7 @@
 @import '@doscientos/ui/styles.css';
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import 'leaflet/dist/leaflet.css' layer(components);
 @source '../src';
 
 @theme inline {
