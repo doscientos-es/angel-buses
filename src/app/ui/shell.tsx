@@ -51,9 +51,7 @@ function Navigation({ mobile }: { mobile?: boolean }) {
   return (
     <nav
       aria-label="Módulos"
-      className={
-        mobile ? 'grid grid-flow-col auto-cols-fr gap-0.5 px-1.5' : 'grid gap-0.5'
-      }
+      className={mobile ? 'grid auto-cols-fr grid-flow-col gap-0.5 px-1.5' : 'grid gap-0.5'}
     >
       {sections
         .filter(({ to }) => canOpen(account, to))
@@ -63,7 +61,11 @@ function Navigation({ mobile }: { mobile?: boolean }) {
             to={to}
             activeOptions={{ exact: to === '/', includeSearch: false }}
             activeProps={{ 'aria-current': 'page' }}
-            className={mobile ? "app-nav-link text-muted-foreground flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded px-0.5 text-[10px] font-semibold" : "app-nav-link text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-8 items-center gap-2 rounded-md px-2.5 text-xs font-semibold"}
+            className={
+              mobile
+                ? 'app-nav-link text-muted-foreground flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded px-0.5 text-[10px] font-semibold'
+                : 'app-nav-link text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-8 items-center gap-2 rounded-md px-2.5 text-xs font-semibold'
+            }
           >
             <Icon aria-hidden="true" className="app-nav-icon shrink-0" size={16} />
             <span className="max-w-full truncate">{name}</span>
@@ -146,7 +148,6 @@ export function Shell({ children }: { children: ReactNode }) {
               ) : null}
             </div>
           </div>
- 
         </header>
         <div id="main-demo" className="workspace-content px-3 pt-3 pb-20 md:px-5 md:pt-4 md:pb-7">
           {!persistent ? (
@@ -157,7 +158,9 @@ export function Shell({ children }: { children: ReactNode }) {
           {children}
         </div>
       </AppShellMain>
-      <div className="torres-mobile-nav no-print border-border bg-background fixed inset-x-0 bottom-0 z-30 border-t pt-1 md:hidden"><Navigation mobile /></div>
+      <div className="torres-mobile-nav no-print border-border bg-background fixed inset-x-0 bottom-0 z-30 border-t pt-1 md:hidden">
+        <Navigation mobile />
+      </div>
       <FormDialog
         open={resetOpen}
         onOpenChange={setResetOpen}

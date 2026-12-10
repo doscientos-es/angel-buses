@@ -331,8 +331,15 @@ export function BillingPage({
             <h2 className="border-border text-muted-foreground border-b px-4 py-2.5 text-xs font-semibold">
               Servicios publicados · {ready.length}
             </h2>
-            <div aria-hidden="true" className="billing-grid border-border bg-muted/40 text-muted-foreground hidden items-center gap-3 border-b px-3 py-1.5 text-[11px] font-semibold min-[1040px]:grid">
-              <span>Servicio</span><span>Trayecto</span><span>Estado</span><span className="text-right">Total</span><span />
+            <div
+              aria-hidden="true"
+              className="billing-grid border-border bg-muted/40 text-muted-foreground hidden items-center gap-3 border-b px-3 py-1.5 text-[11px] font-semibold min-[1040px]:grid"
+            >
+              <span>Servicio</span>
+              <span>Trayecto</span>
+              <span>Estado</span>
+              <span className="text-right">Total</span>
+              <span />
             </div>
             {ready.length ? (
               <ul className="divide-border divide-y" aria-label="Servicios publicados">
@@ -352,10 +359,20 @@ export function BillingPage({
                           {s.reference} · {shortDate(s.trip.date)}
                         </span>
                       </span>
-                      <span className="text-muted-foreground hidden min-w-0 truncate text-xs min-[1040px]:block"><RouteLabel trip={s.trip} /></span>
-                      <span className="text-muted-foreground hidden text-xs min-[1040px]:block">{invoiceOptions(s).length ? 'Por facturar' : 'Facturado'}</span>
-                      <span className="text-right text-xs font-semibold tabular-nums">{money(s.quoteCents ?? 0)}</span>
-                      <ArrowRight size={14} aria-hidden="true" className="text-muted-foreground hidden min-[1040px]:block" />
+                      <span className="text-muted-foreground hidden min-w-0 truncate text-xs min-[1040px]:block">
+                        <RouteLabel trip={s.trip} />
+                      </span>
+                      <span className="text-muted-foreground hidden text-xs min-[1040px]:block">
+                        {invoiceOptions(s).length ? 'Por facturar' : 'Facturado'}
+                      </span>
+                      <span className="text-right text-xs font-semibold tabular-nums">
+                        {money(s.quoteCents ?? 0)}
+                      </span>
+                      <ArrowRight
+                        size={14}
+                        aria-hidden="true"
+                        className="text-muted-foreground hidden min-[1040px]:block"
+                      />
                     </Link>
                   </li>
                 ))}

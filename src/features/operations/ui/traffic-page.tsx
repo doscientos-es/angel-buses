@@ -243,7 +243,10 @@ export function TrafficPage({
   })
   return (
     <WorkspacePage title="Tráfico">
-      <nav className="flex max-w-full items-center gap-1 overflow-x-auto" aria-label="Fecha de planificación">
+      <nav
+        className="flex max-w-full items-center gap-1 overflow-x-auto"
+        aria-label="Fecha de planificación"
+      >
         <CalendarDays size={17} aria-hidden="true" className="text-muted-foreground" />
         {dates.map((day) => (
           <Link

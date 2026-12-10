@@ -1,8 +1,8 @@
 import { Button, Dialog } from '@doscientos/ui'
 import { ChevronLeft, ChevronRight, Download, ImageOff } from 'lucide-react'
 
+import { downloadReceipt } from '../application/receipts'
 import type { Receipt } from '../domain/expenses'
-import { downloadReceipt } from '../infrastructure/receipt-images'
 
 const sizes = { sm: 'size-11', md: 'size-14' } as const
 

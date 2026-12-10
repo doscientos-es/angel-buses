@@ -68,7 +68,7 @@ export function AdminExpenses() {
         serviceRefs={[...new Set(expenses.map((e) => e.serviceRef))].sort()}
         onChange={setFilters}
       />
-      <dl className="border-border bg-background grid grid-cols-3 divide-x divide-border overflow-hidden rounded-lg border">
+      <dl className="border-border bg-background divide-border grid grid-cols-3 divide-x overflow-hidden rounded-lg border">
         {[
           ['Aprobado', money(totals.approvedCents)],
           ['Pendiente de validar', money(totals.pendingCents)],

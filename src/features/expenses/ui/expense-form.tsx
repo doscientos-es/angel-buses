@@ -5,6 +5,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { shortDate, useResources, type Service } from '@/features/operations'
 
 import { useExpenses } from '../application/expenses'
+import { receiptFromFile } from '../application/receipts'
 import {
   MAX_DESCRIPTION,
   MAX_RECEIPTS,
@@ -14,7 +15,6 @@ import {
   type ExpenseCategory,
   type Receipt,
 } from '../domain/expenses'
-import { receiptFromFile } from '../infrastructure/receipt-images'
 import { categoryIcons } from './expense-primitives'
 import { ReceiptViewer } from './receipt-viewer'
 

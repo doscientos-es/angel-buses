@@ -1,8 +1,7 @@
 import { Badge } from '@doscientos/ui'
 import { Fuel, ParkingCircle, Receipt, Ticket, Utensils, type LucideIcon } from 'lucide-react'
 
-import type { ExpenseCategory, ExpenseStatus } from '../domain/expenses'
-import { statusLabels } from '../domain/expenses'
+import { statusLabels, type ExpenseCategory, type ExpenseStatus } from '../domain/expenses'
 
 export const categoryIcons: Record<ExpenseCategory, LucideIcon> = {
   fuel: Fuel,

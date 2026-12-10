@@ -161,37 +161,81 @@ export function InboxPage({
           onChange={(q) => onSearch({ ...search, ref: undefined, q: q || undefined })}
         />
       </div>
-      <Card variant="flat" className="no-print border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0 shadow-none">
+      <Card
+        variant="flat"
+        className="no-print border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0 shadow-none"
+      >
         <CardContent className="p-0">
           <div className="border-border text-muted-foreground flex min-h-8 items-center justify-between border-b px-3 text-xs">
-            <h2 className="flex items-center gap-1.5 font-semibold"><Inbox size={14} aria-hidden="true" /> Bandeja</h2>
-            <span className="tabular-nums">{visible.length} {visible.length === 1 ? 'solicitud' : 'solicitudes'}</span>
+            <h2 className="flex items-center gap-1.5 font-semibold">
+              <Inbox size={14} aria-hidden="true" /> Bandeja
+            </h2>
+            <span className="tabular-nums">
+              {visible.length} {visible.length === 1 ? 'solicitud' : 'solicitudes'}
+            </span>
           </div>
-          <div aria-hidden="true" className="request-grid border-border bg-muted/40 text-muted-foreground hidden items-center gap-3 border-b px-3 py-1.5 text-[11px] font-semibold min-[1040px]:grid">
-            <span>Cliente</span><span>Trayecto</span><span>Fecha</span><span>Estado</span><span className="text-right">Importe</span><span />
+          <div
+            aria-hidden="true"
+            className="request-grid border-border bg-muted/40 text-muted-foreground hidden items-center gap-3 border-b px-3 py-1.5 text-[11px] font-semibold min-[1040px]:grid"
+          >
+            <span>Cliente</span>
+            <span>Trayecto</span>
+            <span>Fecha</span>
+            <span>Estado</span>
+            <span className="text-right">Importe</span>
+            <span />
           </div>
           {visible.length ? (
-            <ul className="divide-border max-h-[calc(100dvh-180px)] divide-y overflow-auto overscroll-contain md:max-h-[calc(100dvh-130px)]" aria-label="Solicitudes">
+            <ul
+              className="divide-border max-h-[calc(100dvh-180px)] divide-y overflow-auto overscroll-contain md:max-h-[calc(100dvh-130px)]"
+              aria-label="Solicitudes"
+            >
               {visible.map((row) => {
                 const Icon = icons[row.channel]
                 return (
                   <li key={row.reference}>
-                    <Link to="/solicitudes/$ref" params={{ ref: row.reference }} search={{ ...search, ref: row.reference }}
-                      className="request-grid list-link hover:bg-muted/70 grid min-h-12 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 py-1.5 min-[1040px]:gap-3">
+                    <Link
+                      to="/solicitudes/$ref"
+                      params={{ ref: row.reference }}
+                      search={{ ...search, ref: row.reference }}
+                      className="request-grid list-link hover:bg-muted/70 grid min-h-12 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 py-1.5 min-[1040px]:gap-3"
+                    >
                       <span className="flex min-w-0 items-center gap-2">
-                        <Icon aria-hidden="true" size={15} className="text-muted-foreground hidden shrink-0 sm:block" />
+                        <Icon
+                          aria-hidden="true"
+                          size={15}
+                          className="text-muted-foreground hidden shrink-0 sm:block"
+                        />
                         <span className="min-w-0">
-                          <span className="block truncate text-[13px] leading-5 font-semibold">{row.customer}</span>
-                          <span className="text-muted-foreground block truncate text-[11px] leading-4">{row.reference} · {row.channel}</span>
+                          <span className="block truncate text-[13px] leading-5 font-semibold">
+                            {row.customer}
+                          </span>
+                          <span className="text-muted-foreground block truncate text-[11px] leading-4">
+                            {row.reference} · {row.channel}
+                          </span>
                         </span>
                       </span>
                       <span className="text-muted-foreground hidden min-w-0 truncate text-xs min-[1040px]:block">
-                        {row.trip.origin && row.trip.destination ? <RouteLabel trip={row.trip} /> : '—'}
+                        {row.trip.origin && row.trip.destination ? (
+                          <RouteLabel trip={row.trip} />
+                        ) : (
+                          '—'
+                        )}
                       </span>
-                      <span className="text-muted-foreground hidden text-xs tabular-nums min-[1040px]:block">{row.trip.date ? shortDate(row.trip.date) : '—'}</span>
-                      <span className="justify-self-end min-[1040px]:justify-self-start"><StatusBadge stage={row.stage} /></span>
-                      <span className="text-muted-foreground hidden text-right text-xs tabular-nums min-[1040px]:block">{row.quoteCents ? money(row.quoteCents) : '—'}</span>
-                      <ArrowRight size={13} aria-hidden="true" className="text-muted-foreground hidden min-[1040px]:block" />
+                      <span className="text-muted-foreground hidden text-xs tabular-nums min-[1040px]:block">
+                        {row.trip.date ? shortDate(row.trip.date) : '—'}
+                      </span>
+                      <span className="justify-self-end min-[1040px]:justify-self-start">
+                        <StatusBadge stage={row.stage} />
+                      </span>
+                      <span className="text-muted-foreground hidden text-right text-xs tabular-nums min-[1040px]:block">
+                        {row.quoteCents ? money(row.quoteCents) : '—'}
+                      </span>
+                      <ArrowRight
+                        size={13}
+                        aria-hidden="true"
+                        className="text-muted-foreground hidden min-[1040px]:block"
+                      />
                     </Link>
                   </li>
                 )
@@ -200,7 +244,9 @@ export function InboxPage({
           ) : (
             <div className="grid justify-items-center gap-2 p-4 text-sm">
               <p className="text-muted-foreground">No hay solicitudes con esos filtros.</p>
-              <Button size="sm" variant="ghost" onPress={() => onSearch({})}>Limpiar filtros</Button>
+              <Button size="sm" variant="ghost" onPress={() => onSearch({})}>
+                Limpiar filtros
+              </Button>
             </div>
           )}
         </CardContent>

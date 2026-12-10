@@ -16,7 +16,7 @@ export function WorkspacePage({
   children: ReactNode
 }) {
   return (
-    <PageStack className={'gap-3 '+(detail?'workspace-detail':'')}>
+    <PageStack className={'gap-3 ' + (detail ? 'workspace-detail' : '')}>
       <div className="no-print">
         <PageHeader
           heading={title}

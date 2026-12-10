@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 
 import { money } from '@/features/operations'
 
-import type { Expense } from '../domain/expenses'
-import { categoryLabels } from '../domain/expenses'
+import { categoryLabels, type Expense } from '../domain/expenses'
 import { categoryIcons, ExpenseStatusBadge, longDate } from './expense-primitives'
 import { ReceiptThumbs } from './receipt-viewer'
 
@@ -28,7 +27,6 @@ export function ExpenseRow({
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-xs font-semibold">
             <Icon size={14} aria-hidden="true" /> {categoryLabels[expense.category]}
- 
           </p>
           <p className="mt-0.5 text-sm font-bold wrap-anywhere">{expense.description}</p>
           <p className="text-muted-foreground mt-0.5 text-xs wrap-anywhere">
