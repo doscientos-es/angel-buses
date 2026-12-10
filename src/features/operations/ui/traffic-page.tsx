@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, SelectField } from '@doscientos/ui'
+import { Button, Card, CardContent, Dialog, SearchField, SelectField } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, BusFront, CalendarDays, Clock3, Sparkles, Users } from 'lucide-react'
 import { useState } from 'react'
@@ -178,7 +178,8 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
     </Card>
   )
 }
-export function TrafficPage({ refId, date }: { refId?: string; date?: string }) {
+type TrafficSearch = { ref?: string; fecha?: string; q?: string; estado?: 'all' | 'pending' | 'assigned' | 'published' }
+export function TrafficPage({ refId, date, query, stage, onSearch }: { refId?: string; date?: string; query?: string; stage?: TrafficSearch['estado']; onSearch: (next: TrafficSearch) => void }) {
   const { workspace } = useWorkspace()
   const booked = workspace.services
     .filter(isBooked)
@@ -186,8 +187,14 @@ export function TrafficPage({ refId, date }: { refId?: string; date?: string }) 
   const dates = [...new Set(booked.map((s) => s.trip.date))]
   const focus = booked.find((s) => s.reference === refId)
   const selection = date ?? focus?.trip.date ?? dates[0]
-  const visible = booked.filter((s) => s.trip.date === selection)
-  const selected = visible.find((s) => s.reference === refId) ?? visible[0]
+  const q = query?.trim().toLowerCase()
+  const visible = booked.filter((s) => {
+    if (s.trip.date !== selection) return false
+    if (stage === 'pending' && s.stage !== 'booked') return false
+    if (stage === 'assigned' && s.stage !== 'assigned') return false
+    if (stage === 'published' && s.stage !== 'published') return false
+    return !q || [s.customer, s.reference, s.trip.origin, s.trip.destination, s.driverId ?? '', s.vehicleId ?? ''].join(' ').toLowerCase().includes(q)
+  })
   return (
     <WorkspacePage title="Tráfico">
       <nav className="flex flex-wrap items-center gap-2" aria-label="Fecha de planificación">
@@ -196,7 +203,7 @@ export function TrafficPage({ refId, date }: { refId?: string; date?: string }) 
           <Link
             key={day}
             to="/trafico"
-            search={{ fecha: day }}
+            search={{ fecha: day, q: query, estado: stage }}
             className={
               'min-h-8 rounded-md px-2.5 py-1.5 text-xs font-semibold ' +
               (day === selection
@@ -208,60 +215,73 @@ export function TrafficPage({ refId, date }: { refId?: string; date?: string }) 
           </Link>
         ))}
       </nav>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(240px,1fr)_minmax(0,1.45fr)]">
-        <Card
-          variant="flat"
-          className="border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
-        >
-          <CardContent className="p-0">
-            <h2 className="border-border text-muted-foreground border-b px-4 py-2.5 text-xs font-semibold">
-              Servicios del día · {visible.length}
-            </h2>
-            {visible.length ? (
-              <ul className="divide-border divide-y">
-                {visible.map((row) => (
-                  <li key={row.reference}>
-                    <Link
-                      to="/trafico"
-                      search={{ ref: row.reference, fecha: selection }}
-                      data-selected={row === selected}
-                      aria-current={row === selected ? 'true' : undefined}
-                      className="list-link hover:bg-muted/50 grid grid-cols-[48px_minmax(0,1fr)] gap-2 px-4 py-3"
-                    >
-                      <span className="text-muted-foreground mt-0.5 flex flex-col gap-1 text-xs font-semibold tabular-nums">
-                        <Clock3 size={15} aria-hidden="true" />
-                        {row.trip.departure}
-                      </span>
-                      <span className="grid min-w-0 gap-1">
-                        <span className="min-w-0 truncate text-sm font-semibold">
-                          {row.customer}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          <RouteLabel trip={row.trip} />
-                        </span>
-                        <span>
-                          <StatusBadge stage={row.stage} />
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted-foreground p-4 text-sm">No hay servicios en este día.</p>
-            )}
-          </CardContent>
-        </Card>
-        {selected ? (
-          <ResourceCard
-            key={selected.reference + selected.stage}
-            service={selected}
-            services={booked}
-          />
-        ) : (
-          <EmptyBlock title="Confirma una reserva para planificarla" />
-        )}
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <SelectField label="Estado" aria-label="Filtrar tráfico por estado" className="w-full sm:w-56" items={[{ id: 'all', label: 'Todos los estados' }, { id: 'pending', label: 'Pendiente de asignar' }, { id: 'assigned', label: 'Asignado' }, { id: 'published', label: 'Publicado' }]} getItemKey={(item) => item.id} getItemLabel={(item) => item.label} value={stage ?? 'all'} onChange={(value) => onSearch({ estado: typeof value === 'string' ? value as TrafficSearch['estado'] : 'all', ref: undefined })} />
+        <SearchField aria-label="Buscar servicios de tráfico" placeholder="Cliente, referencia o trayecto" className="w-full min-w-0 sm:w-80" value={query ?? ''} onChange={(q) => onSearch({ q: q || undefined, ref: undefined })} />
       </div>
+      <Card
+        variant="flat"
+        className="border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
+      >
+        <CardContent className="p-0">
+          <h2 className="border-border text-muted-foreground border-b px-4 py-2.5 text-xs font-semibold">
+            Servicios del día · {visible.length}
+          </h2>
+          {visible.length ? (
+            <ul className="divide-border divide-y">
+              {visible.map((row) => (
+                <li key={row.reference}>
+                  <Link
+                    to="/trafico"
+                    search={{ ref: row.reference, fecha: selection, q: query, estado: stage }}
+                    className="list-link hover:bg-muted/50 grid w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 text-left sm:grid-cols-[76px_minmax(0,1fr)_auto]"
+                  >
+                    <span className="text-muted-foreground flex items-center gap-2 text-sm font-semibold tabular-nums">
+                      <Clock3 size={15} aria-hidden="true" />
+                      {row.trip.departure}
+                    </span>
+                    <span className="grid min-w-0 gap-1">
+                      <span className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-semibold">{row.customer}</span>
+                        <span className="text-muted-foreground text-xs">{row.reference}</span>
+                      </span>
+                      <span className="text-muted-foreground truncate text-xs">
+                        <RouteLabel trip={row.trip} />
+                        {' · '}{row.trip.passengers} viajeros
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <StatusBadge stage={row.stage} />
+                      <ArrowRight size={16} aria-hidden="true" className="text-muted-foreground" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground p-4 text-sm">No hay servicios en este día.</p>
+          )}
+        </CardContent>
+      </Card>
+      <Dialog
+        open={!!focus}
+        onOpenChange={(open) => {
+          if (!open) {
+            const params = new URLSearchParams(window.location.search)
+            params.delete('ref')
+            window.history.replaceState(null, '', '/trafico?' + params.toString())
+          }
+        }}
+        title={focus ? `${focus.customer} · ${focus.reference}` : 'Servicio'}
+        description={focus ? `${shortDate(focus.trip.date)} · ${focus.trip.departure} · ${focus.trip.origin} → ${focus.trip.destination}` : undefined}
+        size="lg"
+        isDismissable
+      >
+        {focus ? (
+          <ResourceCard key={focus.reference + focus.stage} service={focus} services={booked} />
+        ) : null}
+      </Dialog>
+      {!booked.length ? <EmptyBlock title="Confirma una reserva para planificarla" /> : null}
     </WorkspacePage>
   )
 }

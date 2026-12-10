@@ -1,0 +1,87 @@
+import { Button, ResponsiveDialog, TextareaField, toast } from '@doscientos/ui'
+import { Check, X } from 'lucide-react'
+import { useState } from 'react'
+
+import { crew, money, vehicleFleet } from '@/features/operations'
+
+import { useExpenses } from '../application/expenses'
+import { categoryLabels, type Expense } from '../domain/expenses'
+import { ExpenseStatusBadge, longDate } from './expense-primitives'
+import { ReceiptThumbs, ReceiptViewer } from './receipt-viewer'
+
+function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void }) {
+  const { review } = useExpenses()
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const [viewer, setViewer] = useState<number | null>(null)
+  const pending = expense.status === 'pending'
+  function decide(status: 'approved' | 'rejected') {
+    try {
+      review(expense.id, status === 'approved' ? { status } : { status, reason })
+      toast({ title: status === 'approved' ? 'Gasto aprobado' : 'Gasto rechazado', variant: status === 'approved' ? 'success' : 'warning' })
+      onDone()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo validar el gasto.')
+    }
+  }
+  const rows: [string, string][] = [
+    ['Conductor', crew.find((c) => c.id === expense.driverId)?.name ?? expense.driverId],
+    ['Servicio', expense.serviceRef],
+    ['Vehículo', vehicleFleet.find((v) => v.id === expense.vehicleId)?.name ?? expense.vehicleId],
+    ['Categoría', categoryLabels[expense.category]],
+    ['Fecha', longDate(expense.date)],
+    ['Importe', money(expense.cents)],
+  ]
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 text-sm font-bold wrap-anywhere">{expense.description}</p>
+        <ExpenseStatusBadge status={expense.status} />
+      </div>
+      <dl className="bg-muted/70 grid grid-cols-2 gap-3 rounded-lg p-3 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-muted-foreground text-xs">{label}</dt>
+            <dd className="mt-0.5 font-semibold wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="grid gap-2">
+        <h3 className="text-sm font-semibold">Justificantes</h3>
+        {expense.receipts.length ? (
+          <ReceiptThumbs receipts={expense.receipts} onOpen={setViewer} />
+        ) : (
+          <p className="text-muted-foreground text-xs">El conductor no adjuntó fotografías.</p>
+        )}
+      </div>
+      {pending ? (
+        <>
+          <TextareaField label="Motivo del rechazo" description="Obligatorio solo si rechazas el gasto." value={reason} onChange={setReason} maxLength={300} />
+          {error ? <p role="alert" className="text-sm text-[#8e2533]">{error}</p> : null}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onPress={() => decide('rejected')}>
+              <X size={15} aria-hidden="true" /> Rechazar
+            </Button>
+            <Button onPress={() => decide('approved')}>
+              <Check size={15} aria-hidden="true" /> Aprobar
+            </Button>
+          </div>
+        </>
+      ) : (
+        <p className="text-muted-foreground text-xs">
+          {expense.status === 'approved' ? 'Aprobado' : 'Rechazado'} por {expense.reviewedBy ?? 'administración'}.
+          {expense.rejectionReason ? ' Motivo: ' + expense.rejectionReason : ''}
+        </p>
+      )}
+      <ReceiptViewer receipts={expense.receipts} index={viewer} onIndex={setViewer} onClose={() => setViewer(null)} />
+    </div>
+  )
+}
+
+export function ExpenseReviewDialog({ expense, onClose }: { expense: Expense | null; onClose: () => void }) {
+  return (
+    <ResponsiveDialog open={Boolean(expense)} onOpenChange={(open) => !open && onClose()} title="Revisar gasto" size="md">
+      {expense ? <ReviewBody key={expense.id} expense={expense} onDone={onClose} /> : null}
+    </ResponsiveDialog>
+  )
+}

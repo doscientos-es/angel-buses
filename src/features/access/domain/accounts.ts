@@ -1,5 +1,5 @@
-export type Role = 'admin' | 'office' | 'traffic' | 'billing' | 'driver'
-export type WorkspacePath = '/' | '/trafico' | '/facturacion' | '/conductor'
+export type Role = 'admin' | 'office' | 'traffic' | 'driver'
+export type WorkspacePath = '/' | '/trafico' | '/facturacion' | '/conductor' | '/gastos'
 export type DemoAccount = {
   id: string
   name: string
@@ -12,7 +12,6 @@ export const roles: Record<Role, string> = {
   admin: 'Administración',
   office: 'Oficina',
   traffic: 'Tráfico',
-  billing: 'Facturación',
   driver: 'Conducción',
 }
 export const accounts: DemoAccount[] = [
@@ -38,13 +37,6 @@ export const accounts: DemoAccount[] = [
     detail: 'Planificación de vehículos y conductores',
   },
   {
-    id: 'billing',
-    name: 'Elena Rubio',
-    role: 'billing',
-    home: '/facturacion',
-    detail: 'Facturación de servicios publicados',
-  },
-  {
     id: 'driver-marta',
     name: 'Marta Vidal',
     role: 'driver',
@@ -62,14 +54,17 @@ export const accounts: DemoAccount[] = [
   },
 ]
 export function canOpen(account: DemoAccount, path: string) {
-  return account.role === 'admin' || account.home === path
+  if (account.role === 'admin' || account.home === path) return true
+  if (account.role === 'office' && path === '/facturacion') return true
+  return account.role === 'driver' && path === '/gastos'
 }
 export function canChange(account: DemoAccount | null | undefined, action: string) {
   if (account?.role === 'admin') return true
   if (account?.role === 'office')
-    return ['quote', 'send', 'accept', 'payment', 'intake'].includes(action)
+    return ['quote', 'send', 'accept', 'deny', 'payment', 'intake', 'invoice'].includes(action)
   if (account?.role === 'traffic') return ['assign', 'publish'].includes(action)
-  return account?.role === 'billing' && action === 'invoice'
+  if (account?.role === 'driver') return action === 'expense'
+  return false
 }
 export function initials(name: string) {
   return name

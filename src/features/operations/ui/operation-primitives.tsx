@@ -27,9 +27,11 @@ export function StatusBadge({ stage }: { stage: Stage }) {
   const style =
     stage === 'new'
       ? 'bg-[#fff2d6] text-[#754a0c] border-[#f2ddb0]'
-      : stage === 'published' || stage === 'booked'
-        ? 'bg-[#e6f4ee] text-[#1e654b] border-[#c6e8d8]'
-        : 'bg-accent text-accent-foreground border-transparent'
+      : stage === 'denied'
+        ? 'bg-[#fff0f2] text-[#8e2533] border-[#f3cdd3]'
+        : stage === 'published' || stage === 'booked'
+          ? 'bg-[#e6f4ee] text-[#1e654b] border-[#c6e8d8]'
+          : 'bg-accent text-accent-foreground border-transparent'
   return (
     <Badge variant="outline" className={'text-[11px] leading-5 ' + style}>
       {stageLabels[stage]}

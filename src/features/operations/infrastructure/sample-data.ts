@@ -1,5 +1,6 @@
 import { fallbackTrip, type Service, type Workspace } from '../domain/operations'
-import { catalogSamples } from './sample-catalog'
+import { createCatalogSamples } from './sample-catalog'
+import { confirmedAfter, pendingSince } from './sample-confirmations'
 
 const focusMessage = [
   'Hola, necesitamos un autocar para 46 personas el 18/12/2026.',
@@ -20,8 +21,10 @@ const realShape = (reference: string, detail: Partial<Service>): Service => ({
   ...detail,
 })
 const day = '2026-12-18'
-export const fixture: Workspace = {
-  version: 1,
+/** Los plazos de confirmación de las muestras son relativos a `now` para verlos en vivo. */
+export const createFixture = (now = Date.now()): Workspace => ({
+  version: 2,
+  clockOffsetMs: 0,
   services: [
     realShape('TB-0261', {
       customer: 'Institut Montclar',
@@ -53,7 +56,7 @@ export const fixture: Workspace = {
       },
       message: 'Servicio de tarde para el grupo del Ateneu.',
       events: [{ title: 'Presupuesto enviado en la demo', date: '9 dic · 18:05' }],
-      followUp: '12 dic · 09:00',
+      confirmation: pendingSince(now, 30),
     }),
     realShape('TB-0258', {
       customer: 'Viatges Litoral',
@@ -72,6 +75,7 @@ export const fixture: Workspace = {
       },
       message: 'Traslado de grupo con salida desde la estación.',
       payments: 20520,
+      confirmation: confirmedAfter(now, 70, 40),
       events: [{ title: 'Reserva confirmada', date: '9 dic · 15:45' }],
     }),
     realShape('TB-0257', {
@@ -112,6 +116,7 @@ export const fixture: Workspace = {
       driverId: 'conductor-02',
       events: [{ title: 'Vehículo y conductor asignados', date: '9 dic · 14:15' }],
     }),
-    ...catalogSamples,
+    ...createCatalogSamples(now),
   ],
-}
+})
+export const fixture = createFixture()

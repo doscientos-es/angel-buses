@@ -1,12 +1,14 @@
 import { Button, Card, CardContent, FormDialog, TextField } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Check, History, Mail, Printer, Send } from 'lucide-react'
+import { ArrowRight, Check, History, Mail, Printer, Send, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
 import { canOpen, useDemoAuth } from '@/features/access'
 
 import { useServiceAction } from '../application/service-hooks'
+import { useWorkspace } from '../application/workspace'
 import { isBooked, money, shortDate, suggestedDeposit, type Service } from '../domain/operations'
+import { ConfirmationPanel } from './confirmation-panel'
 import { RouteLabel, StatusBadge } from './operation-primitives'
 import { QuotePrint } from './quote-print'
 import { TripEditor } from './trip-editor'
@@ -15,6 +17,7 @@ export function RequestDetail({ service }: { service: Service }) {
   const booked = isBooked(service)
   const { account } = useDemoAuth()
   const canSeeTraffic = account ? canOpen(account, '/trafico') : false
+  const { workspace, now, advanceClock } = useWorkspace()
   const { error, run } = useServiceAction(service.reference)
   const [edit, setEdit] = useState(false)
   const [payment, setPayment] = useState(false)
@@ -88,9 +91,9 @@ export function RequestDetail({ service }: { service: Service }) {
                   <span className="text-lg font-bold tabular-nums">{money(quote)}</span>
                 </div>
               )}
-              {service.followUp ? (
+              {service.stage === 'denied' ? (
                 <p className="text-muted-foreground text-xs">
-                  Seguimiento pendiente: {service.followUp}. Se cancela al confirmar la reserva.
+                  Solicitud denegada: los avisos pendientes se han cancelado.
                 </p>
               ) : null}
               {booked ? (
@@ -126,6 +129,9 @@ export function RequestDetail({ service }: { service: Service }) {
                   <>
                     <Button size="sm" onPress={() => run({ kind: 'accept' })}>
                       <Check size={15} aria-hidden="true" /> Confirmar reserva
+                    </Button>
+                    <Button size="sm" variant="outline" onPress={() => run({ kind: 'deny' })}>
+                      <X size={15} aria-hidden="true" /> Denegar
                     </Button>
                     {!edit && (
                       <Button size="sm" variant="outline" onPress={() => setEdit(true)}>
@@ -163,6 +169,14 @@ export function RequestDetail({ service }: { service: Service }) {
                 ) : null}
               </div>
             </section>
+          ) : null}
+          {service.confirmation ? (
+            <ConfirmationPanel
+              confirmation={service.confirmation}
+              now={now}
+              clockOffsetMs={workspace.clockOffsetMs}
+              onAdvance={account?.role === 'admin' ? advanceClock : undefined}
+            />
           ) : null}
           {error && !payment ? (
             <p

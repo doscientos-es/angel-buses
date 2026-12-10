@@ -1,4 +1,14 @@
-export const stages = ['new', 'draft', 'quoted', 'booked', 'assigned', 'published'] as const
+import type { Confirmation } from './confirmation'
+
+export const stages = [
+  'new',
+  'draft',
+  'quoted',
+  'denied',
+  'booked',
+  'assigned',
+  'published',
+] as const
 export type Stage = (typeof stages)[number]
 export type Channel = 'Correo' | 'WhatsApp' | 'Web' | 'Teléfono'
 export type Trip = {
@@ -13,6 +23,7 @@ export type Trip = {
 export type TimelineEvent = { title: string; date: string }
 export type InvoiceKind = 'single' | 'deposit' | 'balance'
 export type DemoInvoice = { id: string; kind: InvoiceKind; cents: number }
+export type ServiceExpense = { id: string; description: string; cents: number; photo?: string; createdAt: string }
 export type Service = {
   reference: string
   customer: string
@@ -23,20 +34,23 @@ export type Service = {
   stage: Stage
   quoteCents?: number
   advanceCents?: number
-  followUp?: string
+  confirmation?: Confirmation
   payments: number
   vehicleId?: string
   driverId?: string
   events: TimelineEvent[]
   invoices: DemoInvoice[]
+  expenses?: ServiceExpense[]
 }
 export type Vehicle = { id: string; name: string; seats: number; plate: string }
 export type Driver = { id: string; name: string; initials: string }
-export type Workspace = { version: 1; services: Service[] }
+/** `clockOffsetMs` solo lo mueve la herramienta de demo «Simular paso del tiempo». */
+export type Workspace = { version: 2; services: Service[]; clockOffsetMs: number }
 export const stageLabels: Record<Stage, string> = {
   new: 'Por revisar',
   draft: 'Borrador',
   quoted: 'Presupuesto enviado',
+  denied: 'Denegado',
   booked: 'Reservado',
   assigned: 'Asignado',
   published: 'Publicado',
@@ -59,7 +73,9 @@ export const crew: Driver[] = [
 ]
 const esMoney = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
 const esDate = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const esMoment = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short' })
 export const money = (cents: number) => esMoney.format(cents / 100)
+export const formatMoment = (ms: number) => esMoment.format(new Date(ms))
 export const shortDate = (date: string) =>
   date ? esDate.format(new Date(date + 'T12:00:00Z')) : 'Sin fecha'
 export const fallbackTrip: Trip = {

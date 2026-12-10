@@ -6,7 +6,10 @@ export const Route = createFileRoute('/')({
     ref: typeof input.ref === 'string' ? input.ref.slice(0, 32) : undefined,
     q: typeof input.q === 'string' ? input.q.slice(0, 160) : undefined,
     estado:
-      input.estado === 'new' || input.estado === 'quotes' || input.estado === 'booked'
+      input.estado === 'new' ||
+      input.estado === 'quotes' ||
+      input.estado === 'booked' ||
+      input.estado === 'denied'
         ? input.estado
         : undefined,
   }),

@@ -1,7 +1,9 @@
+import { requestConfirmation, resolveConfirmation } from '../domain/confirmation'
 import {
   assertTrip,
   assignmentIssue,
   estimate,
+  formatMoment,
   invoiceOptions,
   isBooked,
   suggestedDeposit,
@@ -12,24 +14,38 @@ import {
 
 export type ServiceAction =
   | { kind: 'quote'; trip: Trip; cents: number }
-  | { kind: 'send' | 'accept' | 'publish' }
+  | { kind: 'send' | 'accept' | 'deny' | 'publish' }
   | { kind: 'payment'; cents: number }
   | { kind: 'assign'; vehicleId: string; driverId: string }
   | { kind: 'invoice'; invoiceKind: InvoiceKind }
+  | { kind: 'expense'; description: string; cents: number; photo?: string }
 
-const moment = () =>
-  new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short' }).format(new Date())
-const update = (s: Service, patch: Partial<Service>, title: string): Service => ({
+const stamp = (s: Service, patch: Partial<Service>, title: string, now: number): Service => ({
   ...s,
   ...patch,
-  events: [{ title, date: moment() }, ...s.events],
+  events: [{ title, date: formatMoment(now) }, ...s.events],
 })
 
-export function applyServiceAction(s: Service, action: ServiceAction, all: Service[]): Service {
+function assertPendingQuote(s: Service) {
+  if (s.stage === 'denied') throw new Error('Esta solicitud ya fue denegada.')
+  if (s.stage !== 'quoted') throw new Error('Primero simula el envío del presupuesto.')
+  if (s.confirmation && s.confirmation.status !== 'pending')
+    throw new Error('Esta confirmación ya está resuelta y no se puede modificar.')
+}
+
+export function applyServiceAction(
+  s: Service,
+  action: ServiceAction,
+  all: Service[],
+  now = Date.now(),
+): Service {
+  const update = (target: Service, patch: Partial<Service>, title: string) =>
+    stamp(target, patch, title, now)
   switch (action.kind) {
     case 'quote': {
       if (s.stage === 'published' || s.invoices.length)
         throw new Error('Este servicio ya se ha publicado o facturado.')
+      if (s.stage === 'denied') throw new Error('Esta solicitud ya fue denegada.')
       assertTrip(action.trip)
       if (!Number.isSafeInteger(action.cents) || action.cents < 1)
         throw new Error('Introduce un precio válido.')
@@ -50,7 +66,7 @@ export function applyServiceAction(s: Service, action: ServiceAction, all: Servi
         )
       return update(
         s,
-        { trip: action.trip, quoteCents: action.cents, stage: 'draft', followUp: undefined },
+        { trip: action.trip, quoteCents: action.cents, stage: 'draft', confirmation: undefined },
         'Presupuesto revisado y guardado',
       )
     }
@@ -58,19 +74,29 @@ export function applyServiceAction(s: Service, action: ServiceAction, all: Servi
       if (s.stage !== 'draft') throw new Error('Guarda primero el presupuesto.')
       return update(
         s,
-        { stage: 'quoted', followUp: 'En 3 días' },
-        'Envío registrado; seguimiento programado',
+        { stage: 'quoted', confirmation: requestConfirmation(now) },
+        'Envío registrado; avisos a las 24 h y 48 h, denegación a los 7 días',
       )
     case 'accept':
-      if (s.stage !== 'quoted') throw new Error('Primero simula el envío del presupuesto.')
+      assertPendingQuote(s)
       return update(
         s,
         {
           stage: 'booked',
           advanceCents: s.advanceCents ?? suggestedDeposit(s.quoteCents ?? 0),
-          followUp: undefined,
+          confirmation: s.confirmation && resolveConfirmation(s.confirmation, 'confirmed', now),
         },
-        'Reserva confirmada; seguimiento cancelado',
+        'Reserva confirmada; avisos pendientes cancelados',
+      )
+    case 'deny':
+      assertPendingQuote(s)
+      return update(
+        s,
+        {
+          stage: 'denied',
+          confirmation: s.confirmation && resolveConfirmation(s.confirmation, 'denied', now),
+        },
+        'Solicitud denegada; avisos pendientes cancelados',
       )
     case 'payment':
       if (
@@ -113,6 +139,13 @@ export function applyServiceAction(s: Service, action: ServiceAction, all: Servi
         { invoices: [...s.invoices, { id, kind: next.kind, cents: next.cents }] },
         'Documento de facturación preparado',
       )
+    }
+    case 'expense': {
+      if (s.stage !== 'published') throw new Error('Solo puedes registrar gastos en un servicio publicado.')
+      if (!action.description.trim() && !action.photo) throw new Error('Añade un concepto o una foto del justificante.')
+      if (!Number.isInteger(action.cents) || action.cents < 0) throw new Error('Indica un importe válido.')
+      const expense = { id: `${s.reference}-G${(s.expenses?.length ?? 0) + 1}`, description: action.description.trim() || 'Gasto con justificante adjunto', cents: action.cents, ...(action.photo ? { photo: action.photo } : {}), createdAt: formatMoment(now) }
+      return update(s, { expenses: [...(s.expenses ?? []), expense] }, 'Conductor registró un gasto')
     }
   }
 }

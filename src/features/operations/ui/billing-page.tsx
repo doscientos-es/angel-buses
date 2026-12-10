@@ -1,4 +1,4 @@
-import { Badge, Button, Card, CardContent, FormDialog } from '@doscientos/ui'
+import { Badge, Button, Card, CardContent, FormDialog, SearchField, SelectField } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
 import { ArrowDownToLine, ArrowRight, FileText, Printer } from 'lucide-react'
 import { useState } from 'react'
@@ -226,17 +226,33 @@ function Review({
 export function BillingPage({
   refId,
   doc,
+  query,
+  date,
+  onSearch,
   onDocument,
 }: {
   refId?: string
   doc?: string
+  query?: string
+  date?: string
+  onSearch: (next: { ref?: string; q?: string; fecha?: string }) => void
   onDocument: (id: string) => void
 }) {
   const { workspace } = useWorkspace()
-  const ready = workspace.services.filter((s) => s.stage === 'published')
-  const selected = ready.find((s) => s.reference === refId) ?? ready[0]
+  const ready = workspace.services.filter((s) => {
+    if (s.stage !== 'published') return false
+    if (date && s.trip.date !== date) return false
+    const q = query?.trim().toLowerCase()
+    return !q || [s.customer, s.reference, s.trip.origin, s.trip.destination, ...s.invoices.map((i) => i.id)].join(' ').toLowerCase().includes(q)
+  })
+  const selected = ready.find((s) => s.reference === refId)
+  const dates = [...new Set(workspace.services.filter((s) => s.stage === 'published').map((s) => s.trip.date))].sort()
   return (
     <WorkspacePage title="Facturación">
+      <div className="no-print flex flex-wrap items-end justify-between gap-3">
+        <SelectField label="Fecha del servicio" className="w-full sm:w-56" items={[{ id: '', label: 'Todas las fechas' }, ...dates.map((day) => ({ id: day, label: shortDate(day) }))]} getItemKey={(item) => item.id} getItemLabel={(item) => item.label} value={date ?? ''} onChange={(value) => onSearch({ fecha: typeof value === 'string' ? value || undefined : undefined, ref: undefined })} />
+        <SearchField aria-label="Buscar en facturación" placeholder="Cliente, referencia o factura" className="w-full min-w-0 sm:w-80" value={query ?? ''} onChange={(q) => onSearch({ q: q || undefined, ref: undefined })} />
+      </div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(220px,.8fr)_minmax(0,1.65fr)]">
         <Card
           variant="flat"
@@ -252,7 +268,7 @@ export function BillingPage({
                   <li key={s.reference}>
                     <Link
                       to="/facturacion"
-                      search={{ ref: s.reference }}
+                      search={{ ref: s.reference, q: query, fecha: date }}
                       data-selected={s === selected}
                       aria-current={s === selected ? 'true' : undefined}
                       className="list-link hover:bg-muted/50 flex min-w-0 items-center justify-between gap-2 px-4 py-3"
@@ -290,7 +306,7 @@ export function BillingPage({
             />
           </div>
         ) : (
-          <EmptyBlock title="Publica un servicio en Tráfico" />
+          <EmptyBlock title={ready.length ? 'Selecciona un servicio para facturar' : 'No hay servicios con esos filtros'} />
         )}
       </div>
     </WorkspacePage>

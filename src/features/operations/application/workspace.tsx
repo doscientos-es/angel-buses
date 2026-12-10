@@ -1,17 +1,31 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import { canChange, useDemoAuth } from '@/features/access'
 
-import { fallbackTrip, type Channel, type Workspace } from '../domain/operations'
+import { fallbackTrip, formatMoment, type Channel, type Workspace } from '../domain/operations'
 import { localWorkspace } from '../infrastructure/local-workspace'
-import { fixture } from '../infrastructure/sample-data'
+import { createFixture, fixture } from '../infrastructure/sample-data'
+import { demoNow, runAutomations } from './confirmation-automation'
 import { applyServiceAction, type ServiceAction } from './service-actions'
 
+const TICK_MS = 15_000
 type API = {
   workspace: Workspace
+  /** Hora de la demo (incluye el desplazamiento simulado). Se refresca cada pocos segundos. */
+  now: number
   persistent: boolean
   change: (reference: string, action: ServiceAction) => void
   add: (customer: string, channel: Channel, message: string) => string
+  /** Herramienta de demo: adelanta el reloj de la demo; `0` vuelve a la hora real. */
+  advanceClock: (ms: number) => void
   reset: () => void
 }
 const WorkspaceContext = createContext<API | null>(null)
@@ -19,16 +33,13 @@ const WorkspaceContext = createContext<API | null>(null)
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { account } = useDemoAuth()
   const [workspace, setWorkspace] = useState<Workspace>(fixture)
+  const [now, setNow] = useState(() => Date.now())
   const [persistent, setPersistent] = useState(true)
-  useEffect(() => {
-    try {
-      setWorkspace(localWorkspace.read())
-    } catch {
-      setPersistent(false)
-    }
-  }, [])
+  const current = useRef(workspace)
   const commit = useCallback((next: Workspace) => {
+    current.current = next
     setWorkspace(next)
+    setNow(demoNow(next))
     try {
       localWorkspace.save(next)
       setPersistent(true)
@@ -36,24 +47,59 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setPersistent(false)
     }
   }, [])
+  /** Aplica avisos y denegaciones vencidos. Idempotente: sin cambios no guarda nada. */
+  const tick = useCallback(() => {
+    const next = runAutomations(current.current, demoNow(current.current))
+    if (next !== current.current) commit(next)
+    else setNow(demoNow(current.current))
+  }, [commit])
+  useEffect(() => {
+    let loaded = fixture
+    try {
+      loaded = localWorkspace.read()
+    } catch {
+      setPersistent(false)
+    }
+    current.current = loaded
+    setWorkspace(loaded)
+    tick()
+    const timer = window.setInterval(tick, TICK_MS)
+    const wake = () => document.visibilityState === 'visible' && tick()
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', wake)
+    }
+  }, [tick])
   function change(reference: string, action: ServiceAction) {
     if (!canChange(account, action.kind))
       throw new Error('Tu cuenta no tiene acceso a esta acción.')
-    const old = workspace.services.find((row) => row.reference === reference)
+    const ws = current.current
+    const old = ws.services.find((row) => row.reference === reference)
     if (!old) throw new Error('No se encontró el servicio.')
-    const next = applyServiceAction(old, action, workspace.services)
-    commit({ ...workspace, services: workspace.services.map((row) => (row === old ? next : row)) })
+    if (action.kind === 'expense' && account?.role === 'driver' && old.driverId !== account.driverId)
+      throw new Error('Solo puedes registrar gastos en tus propios servicios.')
+    const next = applyServiceAction(old, action, ws.services, demoNow(ws))
+    commit({ ...ws, services: ws.services.map((row) => (row === old ? next : row)) })
+  }
+  function advanceClock(ms: number) {
+    if (!canChange(account, 'clock')) throw new Error('Tu cuenta no puede mover el reloj.')
+    const ws = current.current
+    const moved = { ...ws, clockOffsetMs: ms === 0 ? 0 : ws.clockOffsetMs + ms }
+    commit(runAutomations(moved, demoNow(moved)))
   }
   function add(customer: string, channel: Channel, message: string) {
     if (!canChange(account, 'intake')) throw new Error('Tu cuenta no puede añadir solicitudes.')
     const name = customer.trim(),
       body = message.trim()
     if (!name || !body) throw new Error('Indica el cliente y la solicitud.')
+    const workspace = current.current
     const max = Math.max(
       261,
       ...workspace.services.map((row) => Number(row.reference.slice(3)) || 0),
     )
     const reference = 'TB-' + String(max + 1).padStart(4, '0')
+    const stamp = formatMoment(demoNow(workspace))
     commit({
       ...workspace,
       services: [
@@ -62,12 +108,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           customer: name,
           channel,
           message: body,
-          received: 'Ahora',
+          received: stamp,
           trip: { ...fallbackTrip },
           stage: 'new',
           payments: 0,
           invoices: [],
-          events: [{ title: 'Solicitud añadida a la bandeja', date: 'Ahora' }],
+          events: [{ title: 'Solicitud añadida a la bandeja', date: stamp }],
         },
         ...workspace.services,
       ],
@@ -78,11 +124,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     <WorkspaceContext.Provider
       value={{
         workspace,
+        now,
         persistent,
         change,
         add,
+        advanceClock,
         reset: () => {
-          if (account?.role === 'admin') commit(fixture)
+          if (account?.role === 'admin') commit(createFixture())
         },
       }}
     >

@@ -4,12 +4,13 @@ import {
   Card,
   CardContent,
   FormDialog,
+  SearchField,
   SelectField,
   TextareaField,
   TextField,
 } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Inbox, Mail, MessageCircle, Phone, Plus, Search, Globe2 } from 'lucide-react'
+import { ArrowRight, Inbox, Mail, MessageCircle, Phone, Plus, Globe2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
 import { useWorkspace } from '../application/workspace'
@@ -29,8 +30,13 @@ const filters = [
   { id: 'new', label: 'Por revisar' },
   { id: 'quotes', label: 'Presupuestos' },
   { id: 'booked', label: 'Reservas' },
+  { id: 'denied', label: 'Denegadas' },
 ] as const
-export type InboxSearch = { ref?: string; q?: string; estado?: 'new' | 'quotes' | 'booked' }
+export type InboxSearch = {
+  ref?: string
+  q?: string
+  estado?: 'new' | 'quotes' | 'booked' | 'denied'
+}
 
 function matches(row: Service, search: InboxSearch) {
   const q = search.q?.trim().toLowerCase()
@@ -45,6 +51,7 @@ function matches(row: Service, search: InboxSearch) {
   if (search.estado === 'new') return row.stage === 'new'
   if (search.estado === 'quotes') return row.stage === 'draft' || row.stage === 'quoted'
   if (search.estado === 'booked') return isBooked(row)
+  if (search.estado === 'denied') return row.stage === 'denied'
   return true
 }
 
@@ -117,20 +124,13 @@ export function InboxPage({
             </Link>
           ))}
         </nav>
-        <div className="relative max-w-full min-w-0 sm:w-64">
-          <Search
-            size={15}
-            aria-hidden="true"
-            className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 z-10"
-          />
-          <TextField
-            label="Buscar solicitudes"
-            placeholder="Buscar cliente o referencia"
-            className="w-full [&_input]:pl-8 [&_label]:sr-only"
-            value={search.q ?? ''}
-            onChange={(q) => onSearch({ ...search, ref: undefined, q: q || undefined })}
-          />
-        </div>
+        <SearchField
+          aria-label="Buscar solicitudes"
+          placeholder="Buscar cliente o referencia"
+          className="w-full min-w-0 sm:w-72"
+          value={search.q ?? ''}
+          onChange={(q) => onSearch({ ...search, ref: undefined, q: q || undefined })}
+        />
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[330px_minmax(0,1fr)] print:block">
         <Card
