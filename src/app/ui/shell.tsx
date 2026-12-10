@@ -11,10 +11,11 @@ import {
   FormDialog,
 } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { CalendarDays, FileText, Inbox, RotateCcw, Smartphone } from 'lucide-react'
+import { CalendarDays, FileText, Inbox, ReceiptText, RotateCcw, Smartphone } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { canOpen, initials, roles, useDemoAuth } from '@/features/access'
+import { useExpenses } from '@/features/expenses'
 import { useWorkspace } from '@/features/operations'
 
 const sections = [
@@ -22,6 +23,7 @@ const sections = [
   { to: '/trafico', name: 'Tráfico', icon: CalendarDays },
   { to: '/facturacion', name: 'Facturación', icon: FileText },
   { to: '/conductor', name: 'Conductor', icon: Smartphone },
+  { to: '/gastos', name: 'Gastos', icon: ReceiptText },
 ] as const
 
 function Brand({ home }: { home: (typeof sections)[number]['to'] }) {
@@ -64,6 +66,7 @@ function Navigation({ mobile }: { mobile?: boolean }) {
 
 export function Shell({ children }: { children: ReactNode }) {
   const { workspace, persistent, reset } = useWorkspace()
+  const { reset: resetExpenses } = useExpenses()
   const { account } = useDemoAuth()
   const [resetOpen, setResetOpen] = useState(false)
   if (!account) return null
@@ -160,6 +163,7 @@ export function Shell({ children }: { children: ReactNode }) {
         submitLabel="Restaurar"
         onSubmit={() => {
           reset()
+          resetExpenses()
           setResetOpen(false)
         }}
       >

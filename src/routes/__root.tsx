@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 
 import { Shell } from '@/app/ui/shell'
 import { canOpen, DemoAuthProvider, useDemoAuth } from '@/features/access'
+import { ExpensesProvider } from '@/features/expenses'
 import { WorkspaceProvider } from '@/features/operations'
 
 import stylesheet from '../styles.css?url'
@@ -68,10 +69,12 @@ function App() {
   return (
     <DemoAuthProvider>
       <WorkspaceProvider>
-        <ToastProvider>
-          <AccountGate />
-          <Toaster />
-        </ToastProvider>
+        <ExpensesProvider>
+          <ToastProvider>
+            <AccountGate />
+            <Toaster />
+          </ToastProvider>
+        </ExpensesProvider>
       </WorkspaceProvider>
     </DemoAuthProvider>
   )

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConductorRouteImport } from './routes/conductor'
 import { Route as FacturacionRouteImport } from './routes/facturacion'
+import { Route as GastosRouteImport } from './routes/gastos'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as TraficoRouteImport } from './routes/trafico'
 
@@ -30,6 +31,11 @@ const FacturacionRoute = FacturacionRouteImport.update({
   path: '/facturacion',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GastosRoute = GastosRouteImport.update({
+  id: '/gastos',
+  path: '/gastos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/conductor': typeof ConductorRoute
   '/facturacion': typeof FacturacionRoute
+  '/gastos': typeof GastosRoute
   '/login': typeof LoginRoute
   '/trafico': typeof TraficoRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/conductor': typeof ConductorRoute
   '/facturacion': typeof FacturacionRoute
+  '/gastos': typeof GastosRoute
   '/login': typeof LoginRoute
   '/trafico': typeof TraficoRoute
 }
@@ -60,21 +68,31 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/conductor': typeof ConductorRoute
   '/facturacion': typeof FacturacionRoute
+  '/gastos': typeof GastosRoute
   '/login': typeof LoginRoute
   '/trafico': typeof TraficoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/conductor' | '/facturacion' | '/login' | '/trafico'
+  fullPaths:
+    '/' | '/conductor' | '/facturacion' | '/gastos' | '/login' | '/trafico'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/conductor' | '/facturacion' | '/login' | '/trafico'
-  id: '__root__' | '/' | '/conductor' | '/facturacion' | '/login' | '/trafico'
+  to: '/' | '/conductor' | '/facturacion' | '/gastos' | '/login' | '/trafico'
+  id:
+    | '__root__'
+    | '/'
+    | '/conductor'
+    | '/facturacion'
+    | '/gastos'
+    | '/login'
+    | '/trafico'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConductorRoute: typeof ConductorRoute
   FacturacionRoute: typeof FacturacionRoute
+  GastosRoute: typeof GastosRoute
   LoginRoute: typeof LoginRoute
   TraficoRoute: typeof TraficoRoute
 }
@@ -102,6 +120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FacturacionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gastos': {
+      id: '/gastos'
+      path: '/gastos'
+      fullPath: '/gastos'
+      preLoaderRoute: typeof GastosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -123,6 +148,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConductorRoute: ConductorRoute,
   FacturacionRoute: FacturacionRoute,
+  GastosRoute: GastosRoute,
   LoginRoute: LoginRoute,
   TraficoRoute: TraficoRoute,
 }
