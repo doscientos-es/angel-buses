@@ -8,7 +8,7 @@ import { createFixture, fixture } from '../infrastructure/sample-data'
 import { HOUR } from './confirmation'
 import { defaultResources, invoiceOptions, suggestAssignment } from './operations'
 
-describe('conductores, veh�culos y servicios editables', () => {
+describe('conductores, vehiculos y servicios editables', () => {
   const ws = createFixture()
   it('da de alta, edita y elimina un conductor', () => {
     let next = applyResourceAction(ws, { kind: 'saveDriver', name: '  Pau   Sala ' })
@@ -39,7 +39,7 @@ describe('conductores, veh�culos y servicios editables', () => {
       }),
     ).toThrow()
   })
-  it('un conductor nuevo se puede asignar y se libera la asignaci�n', () => {
+  it('un conductor nuevo se puede asignar y se libera la asignacion', () => {
     const next = applyResourceAction(ws, { kind: 'saveDriver', name: 'Pau Sala' })
     const booked = next.services.find((s) => s.stage === 'booked')
     if (!booked) throw new Error('Sin reserva')

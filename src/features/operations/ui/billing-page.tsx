@@ -22,8 +22,7 @@ import {
   type InvoiceKind,
   type Service,
 } from '../domain/operations'
-import { EmptyBlock } from './operation-primitives'
-import { RouteLabel, WorkspacePage } from './operation-primitives'
+import { EmptyBlock, RouteLabel, WorkspacePage } from './operation-primitives'
 
 function csv(s: Service, invoice: DemoInvoice) {
   const cell = (value: string) =>
@@ -338,7 +337,7 @@ export function BillingPage({
                     <Link
                       to="/facturacion/$ref"
                       params={{ ref: s.reference }}
-                      search={{ ref: s.reference, q: query, fecha: date }}
+                      search={{ ref: s.reference, doc, q: query, fecha: date }}
                       data-selected={s === selected}
                       aria-current={s === selected ? 'true' : undefined}
                       className="list-link hover:bg-muted/50 flex min-w-0 items-center justify-between gap-2 px-4 py-3"
