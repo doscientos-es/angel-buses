@@ -43,7 +43,12 @@ export type Service = {
 export type Vehicle = { id: string; name: string; seats: number; plate: string }
 export type Driver = { id: string; name: string; initials: string }
 /** `clockOffsetMs` solo lo mueve la herramienta de demo «Simular paso del tiempo». */
-export type Workspace = { version: 2; services: Service[]; clockOffsetMs: number }
+export type Workspace = {
+  version: 2
+  services: Service[]
+  clockOffsetMs: number
+  resources: Resources
+}
 export const stageLabels: Record<Stage, string> = {
   new: 'Por revisar',
   draft: 'Borrador',
@@ -109,14 +114,19 @@ export function assertTrip(trip: Trip) {
     throw new Error('Revisa la fecha, la ruta, las horas, los viajeros y los kilómetros.')
 }
 
+/** Flota y conductores editables; los valores por defecto son las muestras de la demo. */
+export type Resources = { vehicles: Vehicle[]; drivers: Driver[] }
+export const defaultResources: Resources = { vehicles: vehicleFleet, drivers: crew }
+
 export function assignmentIssue(
   target: Service,
   services: Service[],
   vehicleId: string,
   driverId: string,
+  resources: Resources = defaultResources,
 ) {
-  const vehicle = vehicleFleet.find((item) => item.id === vehicleId)
-  if (!vehicle || !crew.some((item) => item.id === driverId))
+  const vehicle = resources.vehicles.find((item) => item.id === vehicleId)
+  if (!vehicle || !resources.drivers.some((item) => item.id === driverId))
     return 'Selecciona un vehículo y un conductor.'
   if (vehicle.seats < target.trip.passengers) return 'El vehículo no tiene plazas suficientes.'
   const clash = services.find(
@@ -131,10 +141,14 @@ export function assignmentIssue(
   return clash ? 'Conflicto de horario con ' + clash.reference + '.' : null
 }
 
-export function suggestAssignment(target: Service, rows: Service[]) {
-  for (const bus of [...vehicleFleet].sort((a, b) => a.seats - b.seats)) {
-    for (const driver of crew)
-      if (!assignmentIssue(target, rows, bus.id, driver.id))
+export function suggestAssignment(
+  target: Service,
+  rows: Service[],
+  resources: Resources = defaultResources,
+) {
+  for (const bus of [...resources.vehicles].sort((a, b) => a.seats - b.seats)) {
+    for (const driver of resources.drivers)
+      if (!assignmentIssue(target, rows, bus.id, driver.id, resources))
         return { vehicleId: bus.id, driverId: driver.id }
   }
   return null

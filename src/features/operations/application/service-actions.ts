@@ -2,19 +2,23 @@ import { requestConfirmation, resolveConfirmation } from '../domain/confirmation
 import {
   assertTrip,
   assignmentIssue,
+  defaultResources,
   estimate,
   formatMoment,
   invoiceOptions,
   isBooked,
   suggestedDeposit,
+  type Channel,
   type InvoiceKind,
+  type Resources,
   type Service,
   type Trip,
 } from '../domain/operations'
 
 export type ServiceAction =
   | { kind: 'quote'; trip: Trip; cents: number }
-  | { kind: 'send' | 'accept' | 'deny' | 'publish' }
+  | { kind: 'send' | 'accept' | 'deny' | 'publish' | 'unassign' }
+  | { kind: 'edit'; customer: string; channel: Channel; message: string }
   | { kind: 'payment'; cents: number }
   | { kind: 'assign'; vehicleId: string; driverId: string }
   | { kind: 'invoice'; invoiceKind: InvoiceKind }
@@ -37,6 +41,7 @@ export function applyServiceAction(
   action: ServiceAction,
   all: Service[],
   now = Date.now(),
+  resources: Resources = defaultResources,
 ): Service {
   const update = (target: Service, patch: Partial<Service>, title: string) =>
     stamp(target, patch, title, now)
@@ -109,7 +114,7 @@ export function applyServiceAction(
     case 'assign': {
       if (!isBooked(s) || s.stage === 'published')
         throw new Error('Este servicio no admite cambios de asignación.')
-      const error = assignmentIssue(s, all, action.vehicleId, action.driverId)
+      const error = assignmentIssue(s, all, action.vehicleId, action.driverId, resources)
       if (error) throw new Error(error)
       return update(
         s,
@@ -120,12 +125,32 @@ export function applyServiceAction(
     case 'publish': {
       if (s.stage !== 'assigned' || !s.vehicleId || !s.driverId)
         throw new Error('Asigna un vehículo y un conductor antes de publicar.')
-      const error = assignmentIssue(s, all, s.vehicleId, s.driverId)
+      const error = assignmentIssue(s, all, s.vehicleId, s.driverId, resources)
       if (error) throw new Error(error)
       return update(
         s,
         { stage: 'published' },
         'Tráfico publicó el servicio en el portal de conductor',
+      )
+    }
+    case 'unassign':
+      if (s.stage !== 'assigned' && s.stage !== 'published')
+        throw new Error('Este servicio no tiene asignación que liberar.')
+      if (s.invoices.length) throw new Error('El servicio ya tiene facturas.')
+      return update(
+        s,
+        { stage: 'booked', vehicleId: undefined, driverId: undefined },
+        'Tráfico liberó la asignación; pendiente de reasignar',
+      )
+    case 'edit': {
+      if (s.invoices.length) throw new Error('El servicio ya tiene facturas.')
+      const customer = action.customer.trim()
+      const message = action.message.trim()
+      if (!customer || !message) throw new Error('Indica el cliente y el mensaje.')
+      return update(
+        s,
+        { customer, channel: action.channel, message },
+        'Datos de la solicitud editados',
       )
     }
     case 'invoice': {

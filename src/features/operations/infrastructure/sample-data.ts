@@ -1,4 +1,4 @@
-import { fallbackTrip, type Service, type Workspace } from '../domain/operations'
+import { defaultResources, fallbackTrip, type Service, type Workspace } from '../domain/operations'
 import { createCatalogSamples } from './sample-catalog'
 import { confirmedAfter, pendingSince } from './sample-confirmations'
 
@@ -25,6 +25,7 @@ const day = '2026-12-18'
 export const createFixture = (now = Date.now()): Workspace => ({
   version: 2,
   clockOffsetMs: 0,
+  resources: structuredClone(defaultResources),
   services: [
     realShape('TB-0261', {
       customer: 'Institut Montclar',
