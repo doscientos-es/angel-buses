@@ -1,7 +1,6 @@
 export type MapPoint = [number, number]
 export type RouteData = { origin: MapPoint; destination: MapPoint; line: MapPoint[] }
 
-const locations = new Map<string, Promise<MapPoint>>()
 const routes = new Map<string, Promise<RouteData>>()
 function rateLimitedQueue() {
   let ready: Promise<void> = Promise.resolve()
@@ -14,7 +13,6 @@ function rateLimitedQueue() {
   }
 }
 
-const geocode = rateLimitedQueue()
 const calculateRoute = rateLimitedQueue()
 
 function memoRequest<T>(cache: Map<string, Promise<T>>, key: string, fetchValue: () => Promise<T>) {
@@ -32,22 +30,33 @@ function memoRequest<T>(cache: Map<string, Promise<T>>, key: string, fetchValue:
   return pending
 }
 
-function locate(place: string) {
-  return memoRequest(locations, place.toLocaleLowerCase('es'), () => {
-    return geocode(async () => {
-      const query = new URLSearchParams({ q: place, limit: '1', lang: 'es' })
-      const response = await fetch('https://photon.komoot.io/api/?' + query, {
-        signal: AbortSignal.timeout(5_000),
-      })
-      if (!response.ok) throw new Error('Geocoding unavailable')
-      const data = (await response.json()) as {
-        features?: { geometry?: { coordinates?: [number, number] } }[]
-      }
-      const coordinates = data.features?.[0]?.geometry?.coordinates
-      if (!coordinates) throw new Error('Stop not found')
-      return [coordinates[1], coordinates[0]] as MapPoint
-    })
-  })
+// Coarse town centres for the demonstration. Never submit entered addresses
+// to the free routing service; the explicit Google Maps link uses the actual stops.
+const townCentres = new Map<string, MapPoint>([
+  ['badalona', [41.45, 2.25]],
+  ['barcelona', [41.39, 2.17]],
+  ['girona', [41.98, 2.82]],
+  ['granollers', [41.61, 2.29]],
+  ['la roca', [41.59, 2.33]],
+  ['la roca del valles', [41.59, 2.33]],
+  ['manresa', [41.73, 1.83]],
+  ['mataro', [41.54, 2.44]],
+  ['montserrat', [41.59, 1.84]],
+  ['sabadell', [41.55, 2.11]],
+  ['sant celoni', [41.69, 2.49]],
+  ['sitges', [41.24, 1.81]],
+  ['tarragona', [41.12, 1.25]],
+  ['vic', [41.93, 2.26]],
+])
+
+export function demoMapPoint(place: string) {
+  return townCentres.get(
+    place
+      .trim()
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLocaleLowerCase('es'),
+  )
 }
 
 export function googleMapsDirections(origin: string, destination: string) {
@@ -64,12 +73,12 @@ export function routeMapCanLoad(protocol: string, online: boolean) {
   return online && (protocol === 'http:' || protocol === 'https:')
 }
 
-export function loadRoute(originName: string, destinationName: string): Promise<RouteData> {
-  const originQuery = originName.trim()
-  const destinationQuery = destinationName.trim()
-  const key = JSON.stringify([originQuery, destinationQuery])
+export async function loadRoute(originName: string, destinationName: string): Promise<RouteData> {
+  const origin = demoMapPoint(originName)
+  const destination = demoMapPoint(destinationName)
+  if (!origin || !destination) throw new Error('Stops need exact map coordinates')
+  const key = JSON.stringify([origin, destination])
   return memoRequest(routes, key, async () => {
-    const [origin, destination] = await Promise.all([locate(originQuery), locate(destinationQuery)])
     const points = [origin, destination].map(([lat, lon]) => [lon, lat].join(',')).join(';')
     const response = await calculateRoute(() =>
       fetch(
