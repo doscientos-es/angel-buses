@@ -55,8 +55,11 @@ export function AdminExpenses() {
   const summary = groupTotals(visible, group)
   const peak = Math.max(1, ...summary.map((row) => row.approvedCents + row.pendingCents))
   const label = (key: GroupKey, id: string) => names[key](id).filter(Boolean).join(' · ')
-  function approve(expense: Expense) {
+  async function approve(expense: Expense) {
+    if (approving) return
+    setApproving(expense.id)
     try {
+      await simulateLatency('server')
       review(expense.id, { status: 'approved' })
       toast({ title: 'Gasto aprobado', variant: 'success' })
     } catch (cause) {
@@ -64,6 +67,8 @@ export function AdminExpenses() {
         title: cause instanceof Error ? cause.message : 'No se pudo aprobar',
         variant: 'error',
       })
+    } finally {
+      setApproving(null)
     }
   }
   return (

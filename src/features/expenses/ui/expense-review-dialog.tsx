@@ -2,7 +2,7 @@ import { Button, ResponsiveDialog, TextareaField, toast } from '@doscientos/ui'
 import { Check, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { money, useResources } from '@/features/operations'
+import { money, simulateLatency, useResources } from '@/features/operations'
 
 import { useExpenses } from '../application/expenses'
 import { categoryLabels, type Expense } from '../domain/expenses'
@@ -14,6 +14,7 @@ function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void 
   const { drivers: crew, vehicles: vehicleFleet } = useResources()
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
+  const [deciding, setDeciding] = useState<'approved' | 'rejected' | null>(null)
   const [viewer, setViewer] = useState<number | null>(null)
   const pending = expense.status === 'pending'
   async function decide(status: 'approved' | 'rejected') {
@@ -30,6 +31,8 @@ function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void 
       onDone()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo validar el gasto.')
+    } finally {
+      setDeciding(null)
     }
   }
   const rows: [string, string][] = [
@@ -74,10 +77,21 @@ function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void 
             errorMessage={error || undefined}
           />
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" onPress={() => decide('rejected')}>
+            <Button
+              variant="outline"
+              isPending={deciding === 'rejected'}
+              pendingLabel="Rechazando…"
+              isDisabled={deciding === 'approved'}
+              onPress={() => void decide('rejected')}
+            >
               <X size={15} aria-hidden="true" /> Rechazar
             </Button>
-            <Button onPress={() => decide('approved')}>
+            <Button
+              isPending={deciding === 'approved'}
+              pendingLabel="Aprobando…"
+              isDisabled={deciding === 'rejected'}
+              onPress={() => void decide('approved')}
+            >
               <Check size={15} aria-hidden="true" /> Aprobar
             </Button>
           </div>
