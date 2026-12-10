@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite dev --host 127.0.0.1",
     "build:web": "vite build",
-    "build:vercel": "pnpm build:web && pnpm build:offline --vercel",
+    "build:vercel": "pnpm build:offline --vercel",
     "build": "vite build && pnpm build:offline",
     "build:offline": "vite build --config vite.offline.config.ts && node scripts/pack-offline.mjs",
     "demo": "start demo/Torres-Bus.html",
