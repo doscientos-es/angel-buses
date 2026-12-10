@@ -84,7 +84,7 @@ export function ResourcesPage() {
         aria-label="Tipo de recurso"
         value={kind}
         onChange={(v) => setKind(v as Kind)}
-        className="w-fit"
+        className="grid w-full grid-cols-2 gap-0.5 sm:w-fit [&>*]:justify-center [&>*]:px-4"
       >
         <SegmentedControlItem value="drivers">Conductores · {drivers.length}</SegmentedControlItem>
         <SegmentedControlItem value="vehicles">Vehículos · {vehicles.length}</SegmentedControlItem>
@@ -116,12 +116,19 @@ export function ResourcesPage() {
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold">{row.name}</p>
-                      <p className="text-muted-foreground text-xs">
-                        {'seats' in row ? row.seats + ' plazas · ' + row.plate + ' · ' : ''}
-                        {usage(row.id)} servicios asignados
+                      <p className="text-muted-foreground text-xs tabular-nums">
+                        {'seats' in row ? row.seats + ' plazas · ' + row.plate : 'Conductor'}
                       </p>
                     </div>
                   </div>
+                  <p
+                    className={
+                      'ml-auto text-xs tabular-nums ' +
+                      (usage(row.id) ? 'font-semibold' : 'text-muted-foreground')
+                    }
+                  >
+                    {usage(row.id)} {usage(row.id) === 1 ? 'servicio' : 'servicios'}
+                  </p>
                   <div className="flex gap-2">
                     <Button
                       size="sm"
