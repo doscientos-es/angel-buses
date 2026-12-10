@@ -58,7 +58,11 @@ export function driverAccount(driver: { id: string; name: string }): DemoAccount
 }
 export function canOpen(account: DemoAccount, path: string) {
   if (account.role === 'admin' || account.home === path) return true
-  if (account.role === 'office' && path === '/facturacion') return true
+  if (
+    account.role === 'office' &&
+    (path === '/facturacion' || /^\/facturacion\/[^/]+$/u.test(path))
+  )
+    return true
   if (account.role === 'traffic' && path === '/recursos') return true
   return account.role === 'driver' && path === '/gastos'
 }
