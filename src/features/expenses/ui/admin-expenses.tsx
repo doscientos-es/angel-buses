@@ -40,6 +40,7 @@ export function AdminExpenses() {
   const [filters, setFilters] = useState<ExpenseFilters>({})
   const [group, setGroup] = useState<GroupKey>('serviceRef')
   const [reviewId, setReviewId] = useState<string | null>(null)
+  const [approving, setApproving] = useState<string | null>(null)
   const [viewer, setViewer] = useState<{ expense: Expense; index: number } | null>(null)
   const visible = filterExpenses(expenses, filters)
   const totals = totalsOf(visible)
@@ -107,7 +108,13 @@ export function AdminExpenses() {
                           {expense.status === 'pending' ? 'Revisar' : 'Ver detalle'}
                         </Button>
                         {expense.status === 'pending' ? (
-                          <Button size="sm" onPress={() => approve(expense)}>
+                          <Button
+                            size="sm"
+                            isPending={approving === expense.id}
+                            pendingLabel="Aprobando…"
+                            isDisabled={approving !== null && approving !== expense.id}
+                            onPress={() => void approve(expense)}
+                          >
                             <Check size={14} aria-hidden="true" /> Aprobar
                           </Button>
                         ) : null}
