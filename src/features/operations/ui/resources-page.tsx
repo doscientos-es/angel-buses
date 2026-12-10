@@ -14,6 +14,7 @@ import { BusFront, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 
 import type { ResourceAction } from '../application/resource-actions'
+import { simulateLatency } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
 import {
   queryResources,
@@ -21,7 +22,6 @@ import {
   type ResourceKind,
   type ResourcesSearch,
 } from '../domain/list-query'
-import { simulateLatency } from '../infrastructure/latency'
 import { ListPagination, nextOrder, SortControl, SortField } from './operation-list-controls'
 import { EmptyBlock, WorkspacePage } from './operation-primitives'
 
