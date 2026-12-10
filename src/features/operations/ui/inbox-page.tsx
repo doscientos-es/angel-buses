@@ -9,7 +9,7 @@ import {
   TextareaField,
   TextField,
 } from '@doscientos/ui'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Inbox, Mail, MessageCircle, Phone, Plus, Globe2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
@@ -65,6 +65,7 @@ export function InboxPage({
   detail?: boolean
 }) {
   const { workspace, add } = useWorkspace()
+  const navigate = useNavigate()
   const [dialog, setDialog] = useState(false)
   const [channel, setChannel] = useState<Channel>('Correo')
   const [formError, setFormError] = useState('')
@@ -79,7 +80,7 @@ export function InboxPage({
       if (typeof customer !== 'string' || typeof message !== 'string') return
       const ref = add(customer, channel, message)
       setDialog(false)
-      onSearch({ ref })
+      void navigate({ to: '/solicitudes/$ref', params: { ref } })
     } catch (cause) {
       setFormError(cause instanceof Error ? cause.message : 'No se pudo añadir la solicitud.')
     }

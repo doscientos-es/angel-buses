@@ -1,19 +1,16 @@
 import { AlertCircle, LoaderCircle, MapPinned } from 'lucide-react'
 import { createElement, useEffect, useState } from 'react'
+import { Button } from '@doscientos/ui'
 
 import type { Trip } from '../domain/operations'
 import 'leaflet/dist/leaflet.css'
 
 type Point = [number, number]
 type RouteData = { origin: Point; destination: Point; line: Point[] }
-type MapParts = {
-  MapContainer: React.ComponentType<any>
-  TileLayer: React.ComponentType<any>
-  CircleMarker: React.ComponentType<any>
-  Popup: React.ComponentType<any>
-  Polyline: React.ComponentType<any>
-  useMap: () => { fitBounds: (bounds: [Point, Point], options: object) => void }
-}
+type MapParts = Pick<
+  typeof import('react-leaflet'),
+  'MapContainer' | 'TileLayer' | 'CircleMarker' | 'Popup' | 'Polyline' | 'useMap'
+>
 
 async function locate(place: string): Promise<Point> {
   const query = new URLSearchParams({ q: place, limit: '1', lang: 'es' })
@@ -27,10 +24,10 @@ async function locate(place: string): Promise<Point> {
   return [coordinates[1], coordinates[0]]
 }
 
-async function loadRoute(trip: Trip): Promise<RouteData> {
-  const origin = await locate(trip.origin)
+async function loadRoute(originName: string, destinationName: string): Promise<RouteData> {
+  const origin = await locate(originName)
   await new Promise((resolve) => window.setTimeout(resolve, 1000))
-  const destination = await locate(trip.destination)
+  const destination = await locate(destinationName)
   const points = `${origin[1]},${origin[0]};${destination[1]},${destination[0]}`
   const response = await fetch(
     `https://router.project-osrm.org/route/v1/driving/${points}?overview=full&geometries=geojson`,
@@ -52,13 +49,15 @@ export function RouteMap({ trip }: { trip: Trip }) {
   const [route, setRoute] = useState<RouteData>()
   const [parts, setParts] = useState<MapParts>()
   const [error, setError] = useState('')
+  const originName = trip.origin
+  const destinationName = trip.destination
 
   useEffect(() => {
     let active = true
     async function initialize() {
       try {
         const [loadedRoute, leaflet] = await Promise.all([
-          loadRoute(trip),
+          loadRoute(originName, destinationName),
           import('react-leaflet'),
         ])
         if (active) {
@@ -74,7 +73,7 @@ export function RouteMap({ trip }: { trip: Trip }) {
     return () => {
       active = false
     }
-  }, [trip.origin, trip.destination])
+  }, [originName, destinationName])
 
   if (error)
     return (
@@ -141,14 +140,15 @@ export function RouteMapToggle({ trip }: { trip: Trip }) {
   if (!trip.origin.trim() || !trip.destination.trim()) return null
   return (
     <section className="grid gap-2" aria-label="Mapa de la ruta">
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="sm"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="border-border text-primary flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted/60"
+        className="w-full"
       >
         <MapPinned size={16} aria-hidden="true" /> {open ? 'Ocultar mapa' : 'Ver mapa de ruta'}
-      </button>
+      </Button>
       {open ? <RouteMap trip={trip} /> : null}
     </section>
   )
