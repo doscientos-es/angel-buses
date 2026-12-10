@@ -155,7 +155,7 @@ export function InboxPage({
         </nav>
         <SearchField
           aria-label="Buscar solicitudes"
-          placeholder="Buscar cliente o referencia"
+          placeholder="Cliente o referencia"
           className="w-full min-w-0"
           value={search.q ?? ''}
           onChange={(q) => onSearch({ ...search, ref: undefined, q: q || undefined })}

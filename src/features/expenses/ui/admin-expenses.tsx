@@ -71,7 +71,7 @@ export function AdminExpenses() {
       <dl className="border-border bg-background divide-border grid grid-cols-3 divide-x overflow-hidden rounded-lg border">
         {[
           ['Aprobado', money(totals.approvedCents)],
-          ['Pendiente de validar', money(totals.pendingCents)],
+          ['Pendiente', money(totals.pendingCents)],
           ['Gastos', String(visible.length)],
         ].map(([label, value]) => (
           <div key={label} className="min-w-0 px-3 py-2">

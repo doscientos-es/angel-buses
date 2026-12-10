@@ -21,9 +21,15 @@ export function ExpenseRow({
 }) {
   const Icon = categoryIcons[expense.category]
   return (
-    <li className="grid gap-2 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <li
+      className={
+        actions
+          ? 'grid gap-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_9rem] sm:items-center'
+          : 'grid gap-2 px-3 py-2'
+      }
+    >
       <div className="flex min-w-0 items-start gap-3">
-        <ReceiptThumbs receipts={expense.receipts.slice(0, 2)} size="md" onOpen={onOpenReceipt} />
+        <ReceiptThumbs receipts={expense.receipts.slice(0, 1)} size="sm" onOpen={onOpenReceipt} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-xs font-semibold">
             <Icon size={14} aria-hidden="true" /> {categoryLabels[expense.category]}
@@ -31,7 +37,7 @@ export function ExpenseRow({
           <p className="mt-0.5 text-sm font-bold wrap-anywhere">{expense.description}</p>
           <p className="text-muted-foreground mt-0.5 text-xs wrap-anywhere">
             {meta} · {longDate(expense.date)}
-            {expense.receipts.length > 2 ? ' · +' + (expense.receipts.length - 2) + ' fotos' : ''}
+            {expense.receipts.length > 1 ? ' · ' + expense.receipts.length + ' fotos' : ''}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
