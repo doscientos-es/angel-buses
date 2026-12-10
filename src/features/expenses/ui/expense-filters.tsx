@@ -15,6 +15,11 @@ import { useState } from 'react'
 import { useResources } from '@/features/operations'
 
 import {
+  expenseSortOptions,
+  type ExpenseView,
+  type ExpenseViewChange,
+} from '../domain/expense-view'
+import {
   categories,
   categoryLabels,
   statusLabels,
@@ -61,15 +66,28 @@ export function ExpenseFilterBar({
   filters,
   serviceRefs,
   onChange,
+  driverView = false,
 }: {
-  filters: ExpenseFilters
+  filters: ExpenseView
   serviceRefs: string[]
-  onChange: (next: ExpenseFilters) => void
+  onChange: ExpenseViewChange
+  driverView?: boolean
 }) {
   const { drivers, vehicles } = useResources()
   const [open, setOpen] = useState(false)
   const set = <K extends keyof ExpenseFilters>(key: K, value: ExpenseFilters[K]) =>
-    onChange({ ...filters, [key]: value })
+    onChange({ [key]: value, pagina: undefined })
+  const clear = () =>
+    onChange({
+      driverId: undefined,
+      vehicleId: undefined,
+      serviceRef: undefined,
+      category: undefined,
+      status: undefined,
+      from: undefined,
+      to: undefined,
+      pagina: undefined,
+    })
   const chips: { key: Exclude<keyof ExpenseFilters, 'q'>; label: string; value?: string }[] = [
     {
       key: 'driverId',
@@ -94,7 +112,9 @@ export function ExpenseFilterBar({
     },
     { key: 'from', label: 'Desde', value: filters.from ? formatDay(filters.from) : undefined },
     { key: 'to', label: 'Hasta', value: filters.to ? formatDay(filters.to) : undefined },
-  ].filter((chip) => !!chip.value) as {
+  ].filter(
+    (chip) => !!chip.value && (!driverView || !['driverId', 'vehicleId'].includes(chip.key)),
+  ) as {
     key: Exclude<keyof ExpenseFilters, 'q'>
     label: string
     value?: string
@@ -102,11 +122,11 @@ export function ExpenseFilterBar({
 
   return (
     <FilterBar className="grid min-w-0 justify-start gap-2">
-      <FilterGroup className="flex min-w-0 flex-nowrap items-center gap-2">
+      <FilterGroup className="flex min-w-0 flex-wrap items-end gap-2">
         <SearchField
           aria-label="Buscar gastos"
-          placeholder="Descripción o servicio"
-          className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+          placeholder={driverView ? 'Descripción o servicio' : 'Gasto o conductor'}
+          className="min-w-[10rem] flex-1 sm:w-56 sm:flex-none"
           value={filters.q ?? ''}
           onChange={(q) => set('q', q || undefined)}
         />
@@ -124,18 +144,22 @@ export function ExpenseFilterBar({
           }
         >
           <div className="grid grid-cols-2 gap-2">
-            <FilterSelect
-              label="Conductor"
-              options={drivers.map((c) => ({ id: c.id, label: c.name }))}
-              value={filters.driverId}
-              onChange={(v) => set('driverId', v)}
-            />
-            <FilterSelect
-              label="Vehículo"
-              options={vehicles.map((v) => ({ id: v.id, label: v.name }))}
-              value={filters.vehicleId}
-              onChange={(v) => set('vehicleId', v)}
-            />
+            {!driverView ? (
+              <>
+                <FilterSelect
+                  label="Conductor"
+                  options={drivers.map((c) => ({ id: c.id, label: c.name }))}
+                  value={filters.driverId}
+                  onChange={(v) => set('driverId', v)}
+                />
+                <FilterSelect
+                  label="Vehículo"
+                  options={vehicles.map((v) => ({ id: v.id, label: v.name }))}
+                  value={filters.vehicleId}
+                  onChange={(v) => set('vehicleId', v)}
+                />
+              </>
+            ) : null}
             <FilterSelect
               label="Servicio"
               options={serviceRefs.map((id) => ({ id, label: id }))}
@@ -178,6 +202,24 @@ export function ExpenseFilterBar({
             </Button>
           </div>
         </Popover>
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <SelectField
+            aria-label="Ordenar gastos"
+            items={expenseSortOptions}
+            getItemKey={(option) => option.id}
+            getItemLabel={(option) => option.label}
+            value={filters.orden ?? 'fecha-desc'}
+            className="w-full min-w-0 sm:w-40"
+            onChange={(value) => {
+              const order = expenseSortOptions.find((option) => option.id === value)
+              if (order)
+                onChange({
+                  orden: order.id === 'fecha-desc' ? undefined : order.id,
+                  pagina: undefined,
+                })
+            }}
+          />
+        </div>
       </FilterGroup>
       {chips.length ? (
         <ActiveFilters className="flex flex-wrap gap-1">
@@ -190,7 +232,7 @@ export function ExpenseFilterBar({
               {label}: {value}
             </FilterChip>
           ))}
-          <Button size="sm" variant="ghost" onPress={() => onChange({ q: filters.q })}>
+          <Button size="sm" variant="ghost" onPress={clear}>
             Limpiar filtros
           </Button>
         </ActiveFilters>

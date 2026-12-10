@@ -24,7 +24,7 @@ export function ExpenseRow({
     <li
       className={
         actions
-          ? 'grid gap-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_9rem] sm:items-center'
+          ? 'hover:bg-muted/30 grid gap-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center'
           : 'grid gap-2 px-3 py-2'
       }
     >
