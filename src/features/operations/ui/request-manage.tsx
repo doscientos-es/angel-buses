@@ -101,6 +101,8 @@ export function RequestManageActions({ service }: { service: Service }) {
         <TextareaField
           name="message"
           label="Mensaje o notas"
+          placeholder="Fecha, origen, destino, horarios y viajeros"
+          description="Texto original del cliente. La extracción de datos se basa en él."
           defaultValue={service.message}
           required
           maxLength={1600}

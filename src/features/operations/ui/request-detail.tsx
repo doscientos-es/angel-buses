@@ -65,7 +65,7 @@ export function RequestDetail({ service }: { service: Service }) {
               </p>
             </section>
           ) : null}
-          {service.stage === 'new' || service.stage === 'draft' || edit ? (
+          {service.stage === 'new' || edit ? (
             <TripEditor
               key={service.reference + service.stage}
               service={service}
@@ -123,9 +123,16 @@ export function RequestDetail({ service }: { service: Service }) {
                   <Printer aria-hidden="true" size={14} /> Imprimir presupuesto
                 </Button>
                 {service.stage === 'draft' ? (
-                  <Button size="sm" onPress={() => run({ kind: 'send' })}>
-                    <Send size={14} aria-hidden="true" /> Registrar envío
-                  </Button>
+                  <>
+                    <Button size="sm" onPress={() => run({ kind: 'send' })}>
+                      <Send size={14} aria-hidden="true" /> Registrar envío
+                    </Button>
+                    {!edit && (
+                      <Button size="sm" variant="outline" onPress={() => setEdit(true)}>
+                        Editar presupuesto
+                      </Button>
+                    )}
+                  </>
                 ) : null}
                 {service.stage === 'quoted' ? (
                   <>

@@ -265,6 +265,8 @@ export function InboxPage({
           name="customer"
           label="Cliente o grupo"
           placeholder="P. ej. Centre Cultural del Litoral"
+          description="Nombre con el que lo reconocerá todo el equipo."
+          autoComplete="organization"
           required
           maxLength={100}
         />
@@ -282,7 +284,8 @@ export function InboxPage({
         <TextareaField
           name="message"
           label="Mensaje o notas de la llamada"
-          placeholder="Fecha, origen, destino, horarios y viajeros"
+          placeholder="P. ej. Autocar para 46 personas el 18/12/2026, salida de Mataró a las 08:15 y regreso a las 18:30. Vamos a Girona."
+          description="Pega el mensaje o resume la llamada. Cuantos más datos, mejor la extracción."
           required
           maxLength={1600}
         />

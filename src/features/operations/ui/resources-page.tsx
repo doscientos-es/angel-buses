@@ -159,34 +159,47 @@ export function ResourcesPage() {
         <TextField
           key={target?.id ?? 'new'}
           name="name"
-          label="Nombre"
+          label={kind === 'drivers' ? 'Nombre y apellidos' : 'Nombre del vehículo'}
+          placeholder={kind === 'drivers' ? 'P. ej. Marta Vidal' : 'P. ej. Autocar 05'}
+          description={
+            kind === 'drivers'
+              ? 'Así aparecerá en Tráfico y en su cuenta de conductor.'
+              : 'Nombre interno para reconocerlo al asignar servicios.'
+          }
+          autoComplete="off"
           required
+          minLength={2}
           maxLength={60}
           defaultValue={target?.name ?? ''}
+          errorMessage={error && !/plazas|cabe/iu.test(error) ? error : undefined}
         />
         {kind === 'vehicles' ? (
           <>
             <TextField
               name="seats"
               label="Plazas"
+              placeholder="P. ej. 55"
+              description="Entre 1 y 90. Tráfico no asignará grupos más grandes."
               type="number"
+              inputMode="numeric"
+              autoComplete="off"
               min={1}
               max={90}
               required
               defaultValue={String(target && 'seats' in target ? target.seats : '')}
+              errorMessage={error && /plazas|cabe/iu.test(error) ? error : undefined}
             />
             <TextField
               name="plate"
               label="Matrícula o identificador"
+              placeholder="P. ej. 1234 ABC"
+              description="Opcional."
+              autoComplete="off"
+              autoCapitalize="characters"
               maxLength={20}
               defaultValue={target && 'plate' in target ? target.plate : ''}
             />
           </>
-        ) : null}
-        {error ? (
-          <p role="alert" className="text-sm text-[#8e2533]">
-            {error}
-          </p>
         ) : null}
       </FormDialog>
       <FormDialog
