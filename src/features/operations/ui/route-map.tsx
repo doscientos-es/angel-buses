@@ -1,6 +1,14 @@
 import { AlertCircle, LoaderCircle, MapPinned } from 'lucide-react'
 import { createElement, useEffect, useState } from 'react'
 import { Button } from '@doscientos/ui'
+import type {
+  CircleMarker,
+  MapContainer,
+  Polyline,
+  Popup,
+  TileLayer,
+  useMap,
+} from 'react-leaflet'
 
 import type { Trip } from '../domain/operations'
 import 'leaflet/dist/leaflet.css'
@@ -8,7 +16,14 @@ import 'leaflet/dist/leaflet.css'
 type Point = [number, number]
 type RouteData = { origin: Point; destination: Point; line: Point[] }
 type MapParts = Pick<
-  typeof import('react-leaflet'),
+  {
+    MapContainer: typeof MapContainer
+    TileLayer: typeof TileLayer
+    CircleMarker: typeof CircleMarker
+    Popup: typeof Popup
+    Polyline: typeof Polyline
+    useMap: typeof useMap
+  },
   'MapContainer' | 'TileLayer' | 'CircleMarker' | 'Popup' | 'Polyline' | 'useMap'
 >
 
