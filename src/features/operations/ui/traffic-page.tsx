@@ -122,12 +122,13 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
-                isDisabled={!vehicleId || !driverId || !!conflict || (!changed && assigned)}
                 isPending={pending}
                 pendingLabel="Guardando…"
-                onPress={async () => {
-                  if (await run({ kind: 'assign', vehicleId, driverId }))
-                    setNotice('Asignación guardada. Aún no está publicada.')
+                isDisabled={!vehicleId || !driverId || !!conflict || (!changed && assigned)}
+                onPress={() => {
+                  void run({ kind: 'assign', vehicleId, driverId }).then(
+                    (saved) => saved && setNotice('Asignación guardada. Aún no está publicada.'),
+                  )
                 }}
               >
                 Guardar asignación
@@ -135,7 +136,9 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
               <Button
                 size="sm"
                 variant={canPublish ? 'default' : 'outline'}
-                isDisabled={pending || !canPublish || !!conflict}
+                isPending={pending}
+                pendingLabel="Publicando…"
+                isDisabled={!canPublish || !!conflict}
                 onPress={() => void run({ kind: 'publish' })}
               >
                 Publicar al conductor
@@ -174,7 +177,8 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
                 <Button
                   size="sm"
                   variant="outline"
-                  isDisabled={pending}
+                  isPending={pending}
+                  pendingLabel="Liberando…"
                   onPress={() => void run({ kind: 'unassign' })}
                 >
                   Retirar y liberar asignación

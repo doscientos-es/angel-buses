@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 
 import { canChange, useDemoAuth } from '@/features/access'
 
-import { useServiceAction } from '../application/service-hooks'
+import { simulateLatency, useServiceAction } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
 import type { Channel, Service } from '../domain/operations'
 
@@ -15,32 +15,39 @@ export function RequestManageActions({ service }: { service: Service }) {
   const { account } = useDemoAuth()
   const { remove } = useWorkspace()
   const { run, error, pending } = useServiceAction(service.reference)
+  const [removing, setRemoving] = useState(false)
   const [mode, setMode] = useState<'edit' | 'delete' | null>(null)
   const [channel, setChannel] = useState<Channel>(service.channel)
   const [removeError, setRemoveError] = useState('')
   const locked = service.invoices.length > 0
   if (!canChange(account, 'edit') && !canChange(account, 'remove')) return null
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget)
-    const done = await run({
+    void run({
       kind: 'edit',
       customer: String(data.get('customer') ?? ''),
       message: String(data.get('message') ?? ''),
       channel,
-    })
-    if (done) {
+    }).then((done) => {
+      if (!done) return
       toast({ title: 'Solicitud actualizada', variant: 'success' })
       setMode(null)
-    }
+    })
   }
-  function confirmRemove() {
+  async function confirmRemove() {
+    if (removing) return
+    setRemoving(true)
+    setRemoveError('')
     try {
+      await simulateLatency('server')
       remove(service.reference)
       toast({ title: 'Solicitud ' + service.reference + ' eliminada', variant: 'success' })
       setMode(null)
     } catch (cause) {
       setRemoveError(cause instanceof Error ? cause.message : 'No se pudo eliminar.')
+    } finally {
+      setRemoving(false)
     }
   }
   return (
@@ -122,8 +129,10 @@ export function RequestManageActions({ service }: { service: Service }) {
         onOpenChange={(open) => !open && setMode(null)}
         title={'Eliminar ' + service.reference}
         submitLabel="Eliminar solicitud"
+        pendingLabel="Eliminando…"
+        isPending={removing}
         cancelLabel="Cancelar"
-        onSubmit={confirmRemove}
+        onSubmit={() => void confirmRemove()}
       >
         <p className="text-sm">
           ¿Eliminar la solicitud de {service.customer}? Se pierde su historial y no se puede

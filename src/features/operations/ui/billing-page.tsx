@@ -168,13 +168,15 @@ function Review({
         title="Preparar factura"
         cancelLabel="Cancelar"
         submitLabel="Generar documento"
-        pendingLabel="Generando…"
         isPending={pending}
-        onSubmit={async () => {
-          if (await run({ kind: 'invoice', invoiceKind: kind })) {
+        pendingLabel="Generando…"
+        onSubmit={() => {
+          const nextId = service.reference + '-F' + (service.invoices.length + 1)
+          void run({ kind: 'invoice', invoiceKind: kind }).then((saved) => {
+            if (!saved) return
             setDialog(false)
-            onDocument(service.reference + '-F' + (service.invoices.length + 1))
-          }
+            onDocument(nextId)
+          })
         }}
       >
         <fieldset className="grid gap-2">

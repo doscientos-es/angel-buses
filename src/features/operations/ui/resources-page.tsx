@@ -11,7 +11,7 @@ import {
   toast,
 } from '@doscientos/ui'
 import { BusFront, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import type { ResourceAction } from '../application/resource-actions'
 import { useWorkspace } from '../application/workspace'
@@ -21,6 +21,7 @@ import {
   type ResourceKind,
   type ResourcesSearch,
 } from '../domain/list-query'
+import { simulateLatency } from '../infrastructure/latency'
 import { ListPagination, nextOrder, SortControl, SortField } from './operation-list-controls'
 import { EmptyBlock, WorkspacePage } from './operation-primitives'
 
@@ -44,6 +45,8 @@ export function ResourcesPage({
   const kind = search.tab ?? 'drivers'
   const [editing, setEditing] = useState<Editing>(null)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const saveInFlight = useRef(false)
   const result = queryResources(workspace, kind, search)
   const { rows, counts } = result
   const target =
@@ -56,22 +59,30 @@ export function ResourcesPage({
     setEditing(null)
     setError('')
   }
-  function run(action: ResourceAction, message: string) {
+  async function run(action: ResourceAction, message: string) {
+    if (saveInFlight.current) return
+    saveInFlight.current = true
+    setSaving(true)
+    setError('')
     try {
+      await simulateLatency('server')
       manageResources(action)
       toast({ title: message, variant: 'success' })
       close()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo guardar.')
+    } finally {
+      saveInFlight.current = false
+      setSaving(false)
     }
   }
   function save(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget)
     const id = target?.id
     if (kind === 'drivers')
-      run({ kind: 'saveDriver', id, name: text(data, 'name') }, 'Conductor guardado')
+      void run({ kind: 'saveDriver', id, name: text(data, 'name') }, 'Conductor guardado')
     else
-      run(
+      void run(
         {
           kind: 'saveVehicle',
           id,
@@ -206,6 +217,8 @@ export function ResourcesPage({
         onOpenChange={(open) => !open && close()}
         title={(editing?.mode === 'edit' ? 'Editar ' : 'Añadir ') + noun}
         submitLabel="Guardar"
+        pendingLabel="Guardando…"
+        isPending={saving}
         cancelLabel="Cancelar"
         onSubmit={save}
       >
@@ -260,10 +273,12 @@ export function ResourcesPage({
         onOpenChange={(open) => !open && close()}
         title={'Eliminar ' + noun}
         submitLabel="Eliminar"
+        pendingLabel="Eliminando…"
+        isPending={saving}
         cancelLabel="Cancelar"
         onSubmit={() =>
           target &&
-          run(
+          void run(
             kind === 'drivers'
               ? { kind: 'removeDriver', id: target.id }
               : { kind: 'removeVehicle', id: target.id },
