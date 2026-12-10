@@ -100,7 +100,7 @@ export function InboxPage({
         </Button>
       }
     >
-      <div className="no-print flex flex-wrap items-end justify-between gap-3">
+      <div className="no-print flex flex-col gap-2 rounded-xl border border-border bg-background p-2 sm:flex-row sm:items-center sm:justify-between">
         <nav className="flex min-w-0 flex-wrap gap-1" aria-label="Filtrar solicitudes">
           {filters.map(({ id, label }) => (
             <Link
@@ -127,18 +127,18 @@ export function InboxPage({
         <SearchField
           aria-label="Buscar solicitudes"
           placeholder="Buscar cliente o referencia"
-          className="w-full min-w-0 sm:w-72"
+          className="w-full min-w-0 sm:w-64"
           value={search.q ?? ''}
           onChange={(q) => onSearch({ ...search, ref: undefined, q: q || undefined })}
         />
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[330px_minmax(0,1fr)] print:block">
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(330px,0.82fr)_minmax(0,1.6fr)] print:block">
         <Card
           variant="flat"
           className="no-print border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
         >
           <CardContent className="p-0">
-            <div className="text-muted-foreground border-border flex items-center justify-between border-b px-3 py-2.5 text-xs">
+            <div className="text-muted-foreground border-border flex items-center justify-between border-b px-3 py-2 text-xs">
               <span className="flex items-center gap-1.5 font-semibold">
                 <Inbox size={14} aria-hidden="true" /> Bandeja
               </span>
@@ -146,7 +146,7 @@ export function InboxPage({
             </div>
             {visible.length ? (
               <ul
-                className="divide-border max-h-60 divide-y overflow-auto overscroll-contain lg:max-h-[max(21rem,calc(100dvh-280px))]"
+                className="divide-border max-h-[42vh] divide-y overflow-auto overscroll-contain xl:max-h-[calc(100dvh-255px)]"
                 aria-label="Solicitudes"
               >
                 {visible.map((row) => {
@@ -157,7 +157,7 @@ export function InboxPage({
                       <Link
                         to="/"
                         search={{ ...search, ref: row.reference }}
-                        className="list-link hover:bg-muted/70 flex min-w-0 items-start gap-2.5 px-3 py-3"
+                        className="list-link hover:bg-muted/70 flex min-w-0 items-center gap-2 px-3 py-2.5"
                         data-selected={active}
                         aria-current={active ? 'true' : undefined}
                       >
@@ -165,15 +165,15 @@ export function InboxPage({
                           <Icon aria-hidden="true" size={15} />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-bold">
+                          <span className="block truncate text-sm font-semibold">
                             {row.customer}
                           </span>
-                          <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px]">
+                          <span className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs">
                             <span>{row.reference}</span>
                             <span aria-hidden="true">·</span>
                             <span>{row.channel}</span>
                           </span>
-                          <span className="mt-2 flex flex-wrap items-center justify-between gap-1">
+                          <span className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
                             <StatusBadge stage={row.stage} />
                             {row.quoteCents ? (
                               <span className="text-muted-foreground text-[11px] tabular-nums">

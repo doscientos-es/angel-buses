@@ -77,8 +77,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const ws = current.current
     const old = ws.services.find((row) => row.reference === reference)
     if (!old) throw new Error('No se encontró el servicio.')
-    if (action.kind === 'expense' && account?.role === 'driver' && old.driverId !== account.driverId)
-      throw new Error('Solo puedes registrar gastos en tus propios servicios.')
     const next = applyServiceAction(old, action, ws.services, demoNow(ws))
     commit({ ...ws, services: ws.services.map((row) => (row === old ? next : row)) })
   }

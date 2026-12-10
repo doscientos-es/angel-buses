@@ -14,7 +14,7 @@ export function WorkspacePage({
   children: ReactNode
 }) {
   return (
-    <PageStack className="gap-5">
+    <PageStack className="gap-4">
       <div className="no-print">
         <PageHeader heading={title} actions={actions} />
       </div>

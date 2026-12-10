@@ -63,7 +63,7 @@ export function canChange(account: DemoAccount | null | undefined, action: strin
   if (account?.role === 'office')
     return ['quote', 'send', 'accept', 'deny', 'payment', 'intake', 'invoice'].includes(action)
   if (account?.role === 'traffic') return ['assign', 'publish'].includes(action)
-  if (account?.role === 'driver') return action === 'expense'
+  if (account?.role === 'driver') return action === 'expense-create'
   return false
 }
 export function initials(name: string) {

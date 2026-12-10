@@ -18,7 +18,6 @@ export type ServiceAction =
   | { kind: 'payment'; cents: number }
   | { kind: 'assign'; vehicleId: string; driverId: string }
   | { kind: 'invoice'; invoiceKind: InvoiceKind }
-  | { kind: 'expense'; description: string; cents: number; photo?: string }
 
 const stamp = (s: Service, patch: Partial<Service>, title: string, now: number): Service => ({
   ...s,
@@ -139,13 +138,6 @@ export function applyServiceAction(
         { invoices: [...s.invoices, { id, kind: next.kind, cents: next.cents }] },
         'Documento de facturación preparado',
       )
-    }
-    case 'expense': {
-      if (s.stage !== 'published') throw new Error('Solo puedes registrar gastos en un servicio publicado.')
-      if (!action.description.trim() && !action.photo) throw new Error('Añade un concepto o una foto del justificante.')
-      if (!Number.isInteger(action.cents) || action.cents < 0) throw new Error('Indica un importe válido.')
-      const expense = { id: `${s.reference}-G${(s.expenses?.length ?? 0) + 1}`, description: action.description.trim() || 'Gasto con justificante adjunto', cents: action.cents, ...(action.photo ? { photo: action.photo } : {}), createdAt: formatMoment(now) }
-      return update(s, { expenses: [...(s.expenses ?? []), expense] }, 'Conductor registró un gasto')
     }
   }
 }

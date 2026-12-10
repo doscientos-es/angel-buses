@@ -38,9 +38,9 @@ export function RequestDetail({ service }: { service: Service }) {
         className="no-print border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
       >
         <CardContent className="p-0">
-          <header className="flex flex-wrap justify-between gap-3 p-4 sm:p-5">
+          <header className="flex flex-wrap justify-between gap-2 px-4 py-3 sm:px-5">
             <div className="min-w-0">
-              <p className="text-muted-foreground mb-1 text-[11px] font-semibold tabular-nums">
+              <p className="text-muted-foreground text-xs font-medium tabular-nums">
                 {service.reference}
               </p>
               <h2 className="text-lg font-bold tracking-tight wrap-anywhere">{service.customer}</h2>
@@ -52,7 +52,7 @@ export function RequestDetail({ service }: { service: Service }) {
           {service.message ? (
             <section
               aria-label="Consulta original"
-              className="bg-muted/70 mx-4 mb-4 rounded-lg p-3 sm:mx-5"
+              className="bg-muted/70 mx-4 mb-3 rounded-lg p-3 sm:mx-5"
             >
               <p className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs font-medium">
                 <Mail size={14} aria-hidden="true" />
@@ -74,7 +74,7 @@ export function RequestDetail({ service }: { service: Service }) {
           ) : null}
           {service.stage !== 'new' ? (
             <section
-              className="border-border grid gap-3 border-t p-4 sm:p-5"
+              className="border-border grid gap-3 border-t px-4 py-3 sm:px-5"
               aria-label="Presupuesto y reserva"
             >
               {quote > 0 && (
@@ -97,7 +97,7 @@ export function RequestDetail({ service }: { service: Service }) {
                 </p>
               ) : null}
               {booked ? (
-                <dl className="bg-muted/70 grid grid-cols-3 gap-2 rounded-lg p-3 text-xs">
+              <dl className="bg-muted/70 grid grid-cols-3 gap-2 rounded-lg p-2.5 text-xs">
                   <div>
                     <dt className="text-muted-foreground">Anticipo inicial</dt>
                     <dd className="mt-1 font-semibold tabular-nums">
@@ -186,7 +186,7 @@ export function RequestDetail({ service }: { service: Service }) {
               {error}
             </p>
           ) : null}
-          <section className="border-border border-t px-4 py-4 sm:px-5" aria-label="Historial">
+          <section className="border-border border-t px-4 py-3 sm:px-5" aria-label="Historial">
             <h3 className="flex items-center gap-1.5 text-xs font-semibold">
               <History size={15} aria-hidden="true" /> Historial
             </h3>

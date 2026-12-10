@@ -23,7 +23,6 @@ export type Trip = {
 export type TimelineEvent = { title: string; date: string }
 export type InvoiceKind = 'single' | 'deposit' | 'balance'
 export type DemoInvoice = { id: string; kind: InvoiceKind; cents: number }
-export type ServiceExpense = { id: string; description: string; cents: number; photo?: string; createdAt: string }
 export type Service = {
   reference: string
   customer: string
@@ -40,7 +39,6 @@ export type Service = {
   driverId?: string
   events: TimelineEvent[]
   invoices: DemoInvoice[]
-  expenses?: ServiceExpense[]
 }
 export type Vehicle = { id: string; name: string; seats: number; plate: string }
 export type Driver = { id: string; name: string; initials: string }
