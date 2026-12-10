@@ -11,8 +11,9 @@ import {
 } from '@doscientos/ui'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Inbox, Mail, MessageCircle, Phone, Plus, Globe2 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
+import { simulateLatency } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
 import { type InboxSearch, queryRequests, requestOrders } from '../domain/list-query'
 import { money, shortDate, type Channel } from '../domain/operations'
@@ -48,6 +49,8 @@ export function InboxPage({
   const [dialog, setDialog] = useState(false)
   const [channel, setChannel] = useState<Channel>('Correo')
   const [formError, setFormError] = useState('')
+  const [creating, setCreating] = useState(false)
+  const createInFlight = useRef(false)
   const result = queryRequests(workspace.services, search)
   const { rows, total } = result
   const channelFilters = [{ id: '', label: 'Todos los canales' }, ...channels]
@@ -55,17 +58,25 @@ export function InboxPage({
     onSearch({ ...search, ref: undefined, ...nextOrder(search, key) })
   const count = workspace.services.filter((row) => row.stage === 'new').length
 
-  function create(event: FormEvent<HTMLFormElement>) {
+  async function create(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget)
+    if (createInFlight.current) return
+    createInFlight.current = true
+    setCreating(true)
+    setFormError('')
     try {
       const customer = data.get('customer'),
         message = data.get('message')
       if (typeof customer !== 'string' || typeof message !== 'string') return
+      await simulateLatency('server')
       const ref = add(customer, channel, message)
       setDialog(false)
       void navigate({ to: '/solicitudes/$ref', params: { ref } })
     } catch (cause) {
       setFormError(cause instanceof Error ? cause.message : 'No se pudo añadir la solicitud.')
+    } finally {
+      createInFlight.current = false
+      setCreating(false)
     }
   }
 
@@ -268,8 +279,10 @@ export function InboxPage({
         onOpenChange={setDialog}
         title="Nueva solicitud"
         submitLabel="Añadir a la bandeja"
+        pendingLabel="Añadiendo…"
+        isPending={creating}
         cancelLabel="Cancelar"
-        onSubmit={create}
+        onSubmit={(event) => void create(event)}
       >
         <TextField
           name="customer"
