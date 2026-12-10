@@ -1,20 +1,23 @@
 import { Button, Card, CardContent, Dialog, SearchField, SelectField } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, BusFront, CalendarDays, Clock3, Sparkles, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { canOpen, useDemoAuth } from '@/features/access'
 
 import { useResources, useServiceAction } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
+import { queryTraffic, trafficOrders, type TrafficSearch } from '../domain/list-query'
 import {
   assignmentIssue,
-  isBooked,
   shortDate,
+  stageLabels,
   suggestAssignment,
   type Service,
 } from '../domain/operations'
+import { ListPagination, nextOrder, SortControl, SortField } from './operation-list-controls'
 import { EmptyBlock, RouteLabel, StatusBadge, WorkspacePage } from './operation-primitives'
+import { TrafficCalendarNavigation, TrafficPeriodView } from './traffic-calendar-view'
 
 function ResourceCard({ service, services }: { service: Service; services: Service[] }) {
   const [vehicleId, setVehicle] = useState(service.vehicleId ?? '')
@@ -194,159 +197,248 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
     </Card>
   )
 }
-type TrafficSearch = {
-  ref?: string
-  fecha?: string
-  q?: string
-  estado?: 'all' | 'pending' | 'assigned' | 'published'
-}
+const trafficColumns = 'lg:grid-cols-[5.75rem_minmax(0,1.25fr)_minmax(0,1fr)_5rem_6rem_1rem]'
+
 export function TrafficPage({
-  refId,
-  date,
-  query,
-  stage,
+  search,
   onSearch,
 }: {
-  refId?: string
-  date?: string
-  query?: string
-  stage?: TrafficSearch['estado']
+  search: TrafficSearch
   onSearch: (next: TrafficSearch) => void
 }) {
   const { workspace } = useWorkspace()
-  const booked = workspace.services
-    .filter(isBooked)
-    .sort((a, b) => (a.trip.date + a.trip.departure).localeCompare(b.trip.date + b.trip.departure))
-  const dates = [...new Set(booked.map((s) => s.trip.date))]
-  const focus = booked.find((s) => s.reference === refId)
-  const selection = date ?? focus?.trip.date ?? dates[0]
-  const q = query?.trim().toLowerCase()
-  const visible = booked.filter((s) => {
-    if (s.trip.date !== selection) return false
-    if (stage === 'pending' && s.stage !== 'booked') return false
-    if (stage === 'assigned' && s.stage !== 'assigned') return false
-    if (stage === 'published' && s.stage !== 'published') return false
+  const result = queryTraffic(workspace, search)
+  const { booked, dates, selection, focus, view, periodRows, rows, total } = result
+  const agenda = view === 'agenda'
+  const orderState = { ...search, orden: search.orden ?? 'salida' } as const
+  const driverOptions = [
+    { id: '', label: 'Todos' },
+    { id: 'none', label: 'Sin asignar' },
+    ...workspace.resources.drivers.map((row) => ({ id: row.id, label: row.name })),
+  ]
+  function pickDate(date: string) {
+    onSearch({ fecha: date, ref: undefined, pagina: undefined })
+  }
+  function applyOrder(key: TrafficSearch['orden']) {
+    if (key) onSearch(nextOrder(orderState, key))
+  }
+  function serviceLink(row: Service, className: string, content: ReactNode) {
     return (
-      !q ||
-      [
-        s.customer,
-        s.reference,
-        s.trip.origin,
-        s.trip.destination,
-        s.driverId ?? '',
-        s.vehicleId ?? '',
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(q)
+      <Link
+        to="/trafico"
+        search={{ ...search, ref: row.reference, fecha: selection }}
+        aria-label={
+          'Abrir ' + row.customer + ', ' + row.trip.departure + ', ' + stageLabels[row.stage]
+        }
+        className={className}
+      >
+        {content}
+      </Link>
     )
-  })
+  }
   return (
     <WorkspacePage title="Tráfico">
-      <nav
-        className="flex max-w-full items-center gap-1 overflow-x-auto"
-        aria-label="Fecha de planificación"
-      >
-        <CalendarDays size={17} aria-hidden="true" className="text-muted-foreground" />
-        {dates.map((day) => (
-          <Link
-            key={day}
-            to="/trafico"
-            search={{ fecha: day, q: query, estado: stage }}
-            className={
-              'min-h-8 shrink-0 rounded-md px-2 py-1.5 text-xs font-semibold ' +
-              (day === selection
-                ? 'bg-accent text-accent-foreground'
-                : 'bg-background text-muted-foreground hover:bg-muted')
-            }
-          >
-            {shortDate(day)}
-          </Link>
-        ))}
-      </nav>
-      <div className="no-print flex flex-wrap items-end gap-2">
+      <TrafficCalendarNavigation
+        view={view}
+        date={selection}
+        onDate={pickDate}
+        onView={(vista) => onSearch({ vista, fecha: selection, ref: undefined, pagina: undefined })}
+      />
+      {agenda && dates.length ? (
+        <nav
+          className="flex max-w-full min-w-0 items-center gap-1 overflow-x-auto"
+          aria-label="Fecha de planificación"
+        >
+          <CalendarDays size={16} aria-hidden="true" className="text-muted-foreground shrink-0" />
+          {dates.map((day) => (
+            <Link
+              key={day}
+              to="/trafico"
+              search={{ ...search, fecha: day, ref: undefined, pagina: undefined }}
+              aria-current={day === selection ? 'date' : undefined}
+              className={
+                'min-h-10 shrink-0 rounded-md px-2 py-2 text-xs font-semibold ' +
+                (day === selection
+                  ? 'bg-accent text-accent-foreground'
+                  : 'bg-background text-muted-foreground hover:bg-muted')
+              }
+            >
+              {shortDate(day)}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      <div className="no-print flex min-w-0 flex-wrap items-end gap-2">
         <SelectField
           label="Estado"
           aria-label="Filtrar tráfico por estado"
           className="min-w-0 sm:w-44"
-          items={[
-            { id: 'all', label: 'Todos los estados' },
-            { id: 'pending', label: 'Pendiente de asignar' },
-            { id: 'assigned', label: 'Asignado' },
-            { id: 'published', label: 'Publicado' },
-          ]}
+          items={
+            [
+              { id: 'all', label: 'Todos los estados' },
+              { id: 'pending', label: 'Pendiente de asignar' },
+              { id: 'assigned', label: 'Asignado' },
+              { id: 'published', label: 'Publicado' },
+            ] as const
+          }
           getItemKey={(item) => item.id}
           getItemLabel={(item) => item.label}
-          value={stage ?? 'all'}
+          value={search.estado ?? 'all'}
           onChange={(value) =>
             onSearch({
-              estado: typeof value === 'string' ? (value as TrafficSearch['estado']) : 'all',
+              estado:
+                value === 'pending' || value === 'assigned' || value === 'published'
+                  ? value
+                  : 'all',
               ref: undefined,
+              pagina: undefined,
+            })
+          }
+        />
+        <SelectField
+          label="Conductor"
+          className="min-w-0 sm:w-44"
+          items={driverOptions}
+          getItemKey={(item) => item.id}
+          getItemLabel={(item) => item.label}
+          value={search.conductor ?? ''}
+          onChange={(value) =>
+            onSearch({
+              conductor: typeof value === 'string' ? value || undefined : undefined,
+              ref: undefined,
+              pagina: undefined,
             })
           }
         />
         <SearchField
           aria-label="Buscar servicios de tráfico"
-          placeholder="Cliente o trayecto"
+          placeholder="Cliente, trayecto o vehículo"
           className="w-full min-w-0 sm:w-56"
-          value={query ?? ''}
-          onChange={(q) => onSearch({ q: q || undefined, ref: undefined })}
+          value={search.q ?? ''}
+          onChange={(q) => onSearch({ q: q || undefined, ref: undefined, pagina: undefined })}
         />
+        {agenda ? (
+          <SortField
+            state={orderState}
+            options={trafficOrders}
+            defaultLabel="Hora de salida"
+            onChange={onSearch}
+            className="min-w-0 lg:hidden"
+          />
+        ) : null}
       </div>
-      <Card
-        variant="flat"
-        className="border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
-      >
-        <CardContent className="p-0">
-          <h2 className="border-border text-muted-foreground border-b px-4 py-2.5 text-xs font-semibold">
-            Servicios del día · {visible.length}
-          </h2>
-          {visible.length ? (
-            <ul className="divide-border divide-y">
-              {visible.map((row) => (
-                <li key={row.reference}>
-                  <Link
-                    to="/trafico"
-                    search={{ ref: row.reference, fecha: selection, q: query, estado: stage }}
-                    className="list-link hover:bg-muted/50 grid w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-left sm:grid-cols-[68px_minmax(0,1fr)_auto]"
+      {agenda ? (
+        <Card
+          variant="flat"
+          className="border-border bg-background min-w-0 gap-0 rounded-lg border py-0"
+        >
+          <CardContent className="p-0">
+            <h2 className="border-border text-muted-foreground border-b px-3 py-2.5 text-xs font-semibold">
+              {total} {total === 1 ? 'servicio' : 'servicios'}
+            </h2>
+            <div
+              className={
+                'border-border bg-muted/40 text-muted-foreground hidden items-center gap-2 border-b px-3 py-0.5 text-[11px] font-semibold lg:grid ' +
+                trafficColumns
+              }
+              aria-label="Ordenar servicios del día"
+            >
+              <SortControl id="salida" state={orderState} label="Salida" onOrder={applyOrder} />
+              <SortControl id="cliente" state={orderState} label="Cliente" onOrder={applyOrder} />
+              <span className="px-1">Trayecto</span>
+              <SortControl id="viajeros" state={orderState} label="Viajeros" onOrder={applyOrder} />
+              <SortControl id="estado" state={orderState} label="Estado" onOrder={applyOrder} />
+              <span />
+            </div>
+            {rows.length ? (
+              <ul className="divide-border divide-y" aria-label="Servicios del día">
+                {rows.map((row) => (
+                  <li key={row.reference}>
+                    {serviceLink(
+                      row,
+                      'list-link hover:bg-muted/50 grid min-h-11 w-full grid-cols-[3.55rem_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-left ' +
+                        trafficColumns,
+                      <>
+                        <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tabular-nums">
+                          <Clock3 size={14} aria-hidden="true" className="hidden sm:inline" />
+                          {row.trip.departure}
+                        </span>
+                        <span className="grid min-w-0 gap-0.5">
+                          <span className="truncate text-sm font-semibold">{row.customer}</span>
+                          <span className="text-muted-foreground truncate text-xs">
+                            {row.reference}
+                            <span className="lg:hidden"> · {row.trip.passengers} viajeros</span>
+                          </span>
+                        </span>
+                        <span className="text-muted-foreground hidden min-w-0 truncate text-xs lg:block">
+                          <RouteLabel trip={row.trip} />
+                        </span>
+                        <span className="text-muted-foreground hidden text-xs tabular-nums lg:block">
+                          {row.trip.passengers}
+                        </span>
+                        <span>
+                          <StatusBadge stage={row.stage} />
+                        </span>
+                        <ArrowRight
+                          size={14}
+                          aria-hidden="true"
+                          className="text-muted-foreground hidden lg:block"
+                        />
+                      </>,
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+                <p className="text-muted-foreground text-sm">
+                  No hay servicios en este día con esos filtros.
+                </p>
+                {search.q || search.conductor || (search.estado && search.estado !== 'all') ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onPress={() =>
+                      onSearch({
+                        q: undefined,
+                        estado: 'all',
+                        conductor: undefined,
+                        pagina: undefined,
+                      })
+                    }
                   >
-                    <span className="text-muted-foreground flex items-center gap-2 text-sm font-semibold tabular-nums">
-                      <Clock3 size={15} aria-hidden="true" />
-                      {row.trip.departure}
-                    </span>
-                    <span className="grid min-w-0 gap-1">
-                      <span className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className="truncate text-sm font-semibold">{row.customer}</span>
-                        <span className="text-muted-foreground text-xs">{row.reference}</span>
-                      </span>
-                      <span className="text-muted-foreground truncate text-xs">
-                        <RouteLabel trip={row.trip} />
-                        {' · '}
-                        {row.trip.passengers} viajeros
-                      </span>
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <StatusBadge stage={row.stage} />
-                      <ArrowRight size={16} aria-hidden="true" className="text-muted-foreground" />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground p-4 text-sm">No hay servicios en este día.</p>
-          )}
-        </CardContent>
-      </Card>
+                    Limpiar filtros
+                  </Button>
+                ) : null}
+              </div>
+            )}
+            <ListPagination {...result} onPage={(pagina) => onSearch({ pagina })} />
+          </CardContent>
+        </Card>
+      ) : (
+        <TrafficPeriodView
+          rows={periodRows}
+          date={selection}
+          view={view}
+          onDate={pickDate}
+          event={serviceLink}
+        />
+      )}
       <Dialog
         open={!!focus}
         onOpenChange={(open) => {
           if (!open) onSearch({ ref: undefined })
         }}
-        title={focus ? `${focus.customer} · ${focus.reference}` : 'Servicio'}
+        title={focus ? focus.customer + ' · ' + focus.reference : 'Servicio'}
         description={
           focus
-            ? `${shortDate(focus.trip.date)} · ${focus.trip.departure} · ${focus.trip.origin} → ${focus.trip.destination}`
+            ? shortDate(focus.trip.date) +
+              ' · ' +
+              focus.trip.departure +
+              ' · ' +
+              focus.trip.origin +
+              ' → ' +
+              focus.trip.destination
             : undefined
         }
         size="lg"
