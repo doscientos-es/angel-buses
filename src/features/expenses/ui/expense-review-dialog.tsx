@@ -62,16 +62,13 @@ function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void 
         <>
           <TextareaField
             label="Motivo del rechazo"
-            description="Obligatorio solo si rechazas el gasto."
+            placeholder="P. ej. El ticket no es legible; vuelve a hacer la foto."
+            description="Obligatorio solo si rechazas el gasto. El conductor lo verá."
             value={reason}
             onChange={setReason}
             maxLength={300}
+            errorMessage={error || undefined}
           />
-          {error ? (
-            <p role="alert" className="text-sm text-[#8e2533]">
-              {error}
-            </p>
-          ) : null}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onPress={() => decide('rejected')}>
               <X size={15} aria-hidden="true" /> Rechazar

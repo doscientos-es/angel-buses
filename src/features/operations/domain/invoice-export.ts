@@ -26,7 +26,15 @@ export const invoiceRows = (services: Service[]): InvoiceRow[] =>
     )
     .sort((a, b) => a.serviceDate.localeCompare(b.serviceDate) || a.id.localeCompare(b.id))
 
-const header = ['Factura', 'Tipo', 'Cliente', 'Servicio', 'Fecha del servicio', 'Trayecto', 'Importe EUR']
+const header = [
+  'Factura',
+  'Tipo',
+  'Cliente',
+  'Servicio',
+  'Fecha del servicio',
+  'Trayecto',
+  'Importe EUR',
+]
 /** Evita que Excel interprete una celda como fórmula. */
 const cell = (value: string) =>
   '"' + (/^[=+\-@\t\r]/u.test(value) ? "'" : '') + value.replaceAll('"', '""') + '"'

@@ -59,6 +59,8 @@ export function TripEditor({
             <TextField
               name="origin"
               label="Origen"
+              placeholder="P. ej. Mataró"
+              autoComplete="off"
               required
               value={trip.origin}
               onChange={(v) => field('origin', v)}
@@ -66,6 +68,8 @@ export function TripEditor({
             <TextField
               name="destination"
               label="Destino"
+              placeholder="P. ej. Girona"
+              autoComplete="off"
               required
               value={trip.destination}
               onChange={(v) => field('destination', v)}
@@ -83,7 +87,7 @@ export function TripEditor({
             <div className="hidden sm:block" />
             <TextField
               name="departure"
-              label="Salida"
+              label="Hora de salida"
               type="time"
               required
               value={trip.departure}
@@ -91,7 +95,8 @@ export function TripEditor({
             />
             <TextField
               name="arrival"
-              label="Regreso"
+              label="Hora de regreso"
+              description="Posterior a la salida."
               type="time"
               required
               value={trip.arrival}
@@ -100,6 +105,9 @@ export function TripEditor({
             <TextField
               name="passengers"
               label="Viajeros"
+              placeholder="P. ej. 46"
+              inputMode="numeric"
+              autoComplete="off"
               type="number"
               min={1}
               max={1000}
@@ -110,6 +118,11 @@ export function TripEditor({
             <TextField
               name="km"
               label="Kilómetros"
+              placeholder="P. ej. 144"
+              description="Ida y vuelta."
+              inputMode="numeric"
+              autoComplete="off"
+              suffix="km"
               type="number"
               min={1}
               max={5000}
@@ -123,7 +136,10 @@ export function TripEditor({
               <TextField
                 className="w-36"
                 name="amount"
-                label="Total del servicio (€)"
+                label="Total del servicio"
+                placeholder="0,00"
+                prefix="€"
+                autoComplete="off"
                 inputMode="decimal"
                 required
                 value={amount}

@@ -75,6 +75,9 @@ function ExpenseFormBody({
     }
   }
   const full = receipts.length >= MAX_RECEIPTS
+  /** Muestra el error junto al campo al que se refiere; el resto, en el aviso general. */
+  const fieldPattern = /importe|fecha|descripci/iu
+  const fieldError = (pattern: RegExp) => (pattern.test(error) ? error : undefined)
   return (
     <form onSubmit={submit} className="grid gap-4" noValidate>
       <SelectField
@@ -121,17 +124,31 @@ function ExpenseFormBody({
           prefix="€"
           inputMode="decimal"
           placeholder="0,00"
+          autoComplete="off"
+          required
           value={amount}
           onChange={setAmount}
+          errorMessage={fieldError(/importe/iu)}
         />
-        <TextField label="Fecha" type="date" value={date} onChange={setDate} />
+        <TextField
+          label="Fecha del gasto"
+          type="date"
+          required
+          value={date}
+          onChange={setDate}
+          errorMessage={fieldError(/fecha/iu)}
+        />
       </div>
       <TextField
         label="Descripción"
         placeholder="P. ej. Repostaje antes de salir"
+        description={description.length + ' / ' + MAX_DESCRIPTION}
+        autoComplete="off"
+        required
         maxLength={MAX_DESCRIPTION}
         value={description}
         onChange={setDescription}
+        errorMessage={fieldError(/descripci/iu)}
       />
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-medium">
@@ -204,7 +221,7 @@ function ExpenseFormBody({
                   type="button"
                   aria-label={'Eliminar fotografía ' + (index + 1)}
                   onClick={() => setReceipts((list) => list.filter((r) => r.id !== receipt.id))}
-                  className="absolute top-1 right-1 grid size-8 place-items-center rounded-full bg-black/65 text-white"
+                  className="absolute top-1 right-1 grid size-10 place-items-center rounded-full bg-black/65 text-white"
                 >
                   <Trash2 size={15} aria-hidden="true" />
                 </button>
@@ -217,7 +234,7 @@ function ExpenseFormBody({
           </p>
         )}
       </fieldset>
-      {error ? (
+      {error && !fieldPattern.test(error) ? (
         <p role="alert" className="rounded-md bg-[#fff0f2] px-3 py-2 text-sm text-[#8e2533]">
           {error}
         </p>

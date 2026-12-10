@@ -225,7 +225,12 @@ export function RequestDetail({ service }: { service: Service }) {
           </p>
           <TextField
             name="payment"
-            label="Importe (€)"
+            label="Importe cobrado"
+            placeholder="0,00"
+            prefix="€"
+            description={'Pendiente de cobro: ' + money(quote - service.payments) + '.'}
+            autoComplete="off"
+            inputMode="decimal"
             type="number"
             min={0.01}
             max={(quote - service.payments) / 100}

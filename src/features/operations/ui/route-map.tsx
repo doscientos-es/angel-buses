@@ -1,16 +1,10 @@
+import { Button } from '@doscientos/ui'
 import { AlertCircle, LoaderCircle, MapPinned } from 'lucide-react'
 import { createElement, useEffect, useState } from 'react'
-import { Button } from '@doscientos/ui'
-import type {
-  CircleMarker,
-  MapContainer,
-  Polyline,
-  Popup,
-  TileLayer,
-  useMap,
-} from 'react-leaflet'
+import type { CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
 
 import type { Trip } from '../domain/operations'
+
 import 'leaflet/dist/leaflet.css'
 
 type Point = [number, number]
@@ -92,14 +86,15 @@ export function RouteMap({ trip }: { trip: Trip }) {
 
   if (error)
     return (
-      <div className="text-muted-foreground flex min-h-28 items-center gap-2 rounded-lg bg-muted/60 p-3 text-xs">
+      <div className="text-muted-foreground bg-muted/60 flex min-h-28 items-center gap-2 rounded-lg p-3 text-xs">
         <AlertCircle size={16} aria-hidden="true" /> {error}
       </div>
     )
   if (!route || !parts)
     return (
-      <div className="text-muted-foreground flex min-h-64 items-center justify-center gap-2 rounded-xl bg-muted/60 text-sm">
-        <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> Preparando mapa y ruta…
+      <div className="text-muted-foreground bg-muted/60 flex min-h-64 items-center justify-center gap-2 rounded-xl text-sm">
+        <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> Preparando mapa y
+        ruta…
       </div>
     )
 
@@ -126,24 +121,45 @@ export function RouteMap({ trip }: { trip: Trip }) {
     createElement(parts.TileLayer, {
       url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }),
     createElement(parts.Polyline, {
       positions: route.line,
-      pathOptions: { color: '#ffffff', weight: 9, opacity: 0.9, lineCap: 'round', lineJoin: 'round' },
+      pathOptions: {
+        color: '#ffffff',
+        weight: 9,
+        opacity: 0.9,
+        lineCap: 'round',
+        lineJoin: 'round',
+      },
     }),
     createElement(parts.Polyline, {
       positions: route.line,
-      pathOptions: { color: '#343d9a', weight: 5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' },
+      pathOptions: {
+        color: '#343d9a',
+        weight: 5,
+        opacity: 0.95,
+        lineCap: 'round',
+        lineJoin: 'round',
+      },
     }),
     createElement(
       parts.CircleMarker,
-      { center: route.origin, radius: 8, pathOptions: { color: '#fff', weight: 3, fillColor: '#343d9a', fillOpacity: 1 } },
+      {
+        center: route.origin,
+        radius: 8,
+        pathOptions: { color: '#fff', weight: 3, fillColor: '#343d9a', fillOpacity: 1 },
+      },
       createElement(parts.Popup, null, `Origen · ${trip.origin}`),
     ),
     createElement(
       parts.CircleMarker,
-      { center: route.destination, radius: 8, pathOptions: { color: '#fff', weight: 3, fillColor: '#d34f45', fillOpacity: 1 } },
+      {
+        center: route.destination,
+        radius: 8,
+        pathOptions: { color: '#fff', weight: 3, fillColor: '#d34f45', fillOpacity: 1 },
+      },
       createElement(parts.Popup, null, `Destino · ${trip.destination}`),
     ),
     createElement(FitBounds),
