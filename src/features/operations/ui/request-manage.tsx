@@ -83,6 +83,8 @@ export function RequestManageActions({ service }: { service: Service }) {
         <TextField
           name="customer"
           label="Cliente o grupo"
+          placeholder="P. ej. Escola Can Riu"
+          autoComplete="organization"
           defaultValue={service.customer}
           required
           maxLength={100}
