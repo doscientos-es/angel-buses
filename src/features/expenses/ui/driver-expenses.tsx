@@ -8,6 +8,7 @@ import { EmptyBlock, WorkspacePage, money, shortDate, useWorkspace } from '@/fea
 import { useExpenses } from '../application/expenses'
 import { totalsOf, type Expense } from '../domain/expenses'
 import { ExpenseFormDialog } from './expense-form'
+import { ExpenseTotals } from './expense-primitives'
 import { ExpenseRow } from './expense-row'
 import { ReceiptViewer } from './receipt-viewer'
 
@@ -41,16 +42,7 @@ export function DriverExpenses({ initialService }: { initialService?: string }) 
             Este navegador no guarda los gastos al cerrar.
           </p>
         ) : null}
-        <dl className="grid grid-cols-2 gap-3">
-          <div className="border-border bg-background rounded-xl border p-3">
-            <dt className="text-muted-foreground text-xs">Pendiente de validar</dt>
-            <dd className="mt-1 text-lg font-bold tabular-nums">{money(totals.pendingCents)}</dd>
-          </div>
-          <div className="border-border bg-background rounded-xl border p-3">
-            <dt className="text-muted-foreground text-xs">Aprobado</dt>
-            <dd className="mt-1 text-lg font-bold tabular-nums">{money(totals.approvedCents)}</dd>
-          </div>
-        </dl>
+        <ExpenseTotals totals={totals} count={expenses.length} />
         {loading ? (
           <div className="grid gap-2" aria-busy="true" aria-label="Cargando gastos">
             <Skeleton className="h-20 w-full" />

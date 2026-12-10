@@ -22,6 +22,7 @@ import {
   type GroupKey,
 } from '../domain/expenses'
 import { ExpenseFilterBar } from './expense-filters'
+import { ExpenseTotals, approvedColor, pendingColor } from './expense-primitives'
 import { ExpenseReviewDialog } from './expense-review-dialog'
 import { ExpenseRow } from './expense-row'
 import { ReceiptViewer } from './receipt-viewer'
@@ -72,18 +73,7 @@ export function AdminExpenses() {
         serviceRefs={[...new Set(expenses.map((e) => e.serviceRef))].sort()}
         onChange={setFilters}
       />
-      <dl className="border-border bg-background divide-border grid grid-cols-3 divide-x overflow-hidden rounded-lg border">
-        {[
-          ['Aprobado', money(totals.approvedCents)],
-          ['Pendiente', money(totals.pendingCents)],
-          ['Gastos', String(visible.length)],
-        ].map(([label, value]) => (
-          <div key={label} className="min-w-0 px-3 py-2">
-            <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="mt-0.5 text-base font-semibold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <ExpenseTotals totals={totals} count={visible.length} />
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_16rem]">
         {loading ? (
           <Skeleton className="h-40 w-full" aria-label="Cargando gastos" />
@@ -185,21 +175,27 @@ export function AdminExpenses() {
                       }
                     >
                       <span
-                        className="bg-[#2e8b66]"
+                        className={approvedColor}
                         style={{ width: (row.approvedCents / peak) * 100 + '%' }}
                       />
                       <span
-                        className="bg-[#e0a43a]"
+                        className={pendingColor}
                         style={{ width: (row.pendingCents / peak) * 100 + '%' }}
                       />
                     </div>
                     <p className="text-muted-foreground flex flex-wrap gap-x-3 text-[11px] tabular-nums">
                       <span className="flex items-center gap-1">
-                        <span aria-hidden="true" className="size-1.5 rounded-full bg-[#2e8b66]" />
+                        <span
+                          aria-hidden="true"
+                          className={'size-1.5 rounded-full ' + approvedColor}
+                        />
                         {money(row.approvedCents)} aprobado
                       </span>
                       <span className="flex items-center gap-1">
-                        <span aria-hidden="true" className="size-1.5 rounded-full bg-[#e0a43a]" />
+                        <span
+                          aria-hidden="true"
+                          className={'size-1.5 rounded-full ' + pendingColor}
+                        />
                         {money(row.pendingCents)} pendiente
                       </span>
                       <span>
