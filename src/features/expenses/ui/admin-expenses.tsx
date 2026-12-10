@@ -8,7 +8,7 @@ import {
   toast,
 } from '@doscientos/ui'
 import { Check, FileText } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { EmptyBlock, WorkspacePage, money, useResources, useWorkspace } from '@/features/operations'
 
@@ -34,6 +34,8 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
   const { vehicles, drivers } = useResources()
   const [group, setGroup] = useState<GroupKey>('serviceRef')
   const [reviewId, setReviewId] = useState<string | null>(null)
+  const [approving, setApproving] = useState<string | null>(null)
+  const approvalInFlight = useRef(false)
   const [viewer, setViewer] = useState<{ expense: Expense; index: number } | null>(null)
   /** Título y, si aporta algo, referencia secundaria de cada grupo. */
   const names = {
@@ -59,8 +61,12 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
   )
   const summary = groupTotals(visible, group)
   const peak = Math.max(1, ...summary.map((row) => row.approvedCents + row.pendingCents))
-  function approve(expense: Expense) {
+  async function approve(expense: Expense) {
+    if (approvalInFlight.current) return
+    approvalInFlight.current = true
+    setApproving(expense.id)
     try {
+      await simulateLatency('server')
       review(expense.id, { status: 'approved' })
       toast({ title: 'Gasto aprobado', variant: 'success' })
     } catch (cause) {
@@ -68,6 +74,9 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
         title: cause instanceof Error ? cause.message : 'No se pudo aprobar',
         variant: 'error',
       })
+    } finally {
+      approvalInFlight.current = false
+      setApproving(null)
     }
   }
   return (
@@ -119,7 +128,10 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
                             size="icon-sm"
                             variant="outline"
                             className="size-10"
-                            onPress={() => approve(expense)}
+                            isPending={approving === expense.id}
+                            pendingLabel="Aprobando…"
+                            isDisabled={approving !== null && approving !== expense.id}
+                            onPress={() => void approve(expense)}
                           >
                             <Check size={16} aria-hidden="true" />
                           </IconButton>

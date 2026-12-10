@@ -2,7 +2,7 @@ import { Button, ResponsiveDialog, SelectField, TextField, toast } from '@doscie
 import { Camera, ImagePlus, Trash2 } from 'lucide-react'
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 
-import { shortDate, useResources, type Service } from '@/features/operations'
+import { shortDate, simulateLatency, useResources, type Service } from '@/features/operations'
 
 import { useExpenses } from '../application/expenses'
 import { receiptFromFile } from '../application/receipts'
@@ -38,6 +38,7 @@ function ExpenseFormBody({
   const [receipts, setReceipts] = useState<Receipt[]>([])
   const [preview, setPreview] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const camera = useRef<HTMLInputElement>(null)
   const gallery = useRef<HTMLInputElement>(null)
@@ -60,9 +61,13 @@ function ExpenseFormBody({
     setReceipts((previous) => [...previous, ...added].slice(0, MAX_RECEIPTS))
     setBusy(false)
   }
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    setError('')
     try {
+      await simulateLatency('server')
       create({ serviceRef, category, cents: parseEuros(amount), date, description, receipts })
       toast({
         title: 'Gasto registrado',
@@ -72,6 +77,8 @@ function ExpenseFormBody({
       onDone()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo guardar el gasto.')
+    } finally {
+      setSaving(false)
     }
   }
   const full = receipts.length >= MAX_RECEIPTS
@@ -79,7 +86,7 @@ function ExpenseFormBody({
   const fieldPattern = /importe|fecha|descripci/iu
   const fieldError = (pattern: RegExp) => (pattern.test(error) ? error : undefined)
   return (
-    <form onSubmit={submit} className="grid gap-4" noValidate>
+    <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
       <SelectField
         label="Servicio"
         items={services}
@@ -239,7 +246,13 @@ function ExpenseFormBody({
           {error}
         </p>
       ) : null}
-      <Button type="submit" className="min-h-12 w-full" isDisabled={busy || !service}>
+      <Button
+        type="submit"
+        className="min-h-12 w-full"
+        isPending={saving}
+        pendingLabel="Guardando gasto…"
+        isDisabled={busy || !service}
+      >
         Guardar gasto
       </Button>
       <ReceiptViewer
