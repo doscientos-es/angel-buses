@@ -4,9 +4,9 @@
  */
 const profiles = {
   /** Guardar o cambiar de estado en el servidor. */
-  server: [350, 750],
-  /** Extracción de datos con IA. */
-  ai: [1400, 2600],
+  server: [120, 260],
+  /** Extracción de datos con IA: lo justo para que se note que "piensa". */
+  ai: [750, 1150],
 } as const
 
 export type LatencyKind = keyof typeof profiles
