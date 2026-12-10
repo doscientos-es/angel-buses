@@ -16,8 +16,12 @@ function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void 
   const [error, setError] = useState('')
   const [viewer, setViewer] = useState<number | null>(null)
   const pending = expense.status === 'pending'
-  function decide(status: 'approved' | 'rejected') {
+  async function decide(status: 'approved' | 'rejected') {
+    if (deciding) return
+    setDeciding(status)
+    setError('')
     try {
+      await simulateLatency('server')
       review(expense.id, status === 'approved' ? { status } : { status, reason })
       toast({
         title: status === 'approved' ? 'Gasto aprobado' : 'Gasto rechazado',
