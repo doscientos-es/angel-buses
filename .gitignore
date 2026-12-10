@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-offline/
+.output/
+.tanstack/
+demo/*.html
+.env*
+!.env.example

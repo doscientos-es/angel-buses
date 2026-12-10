@@ -1,0 +1,222 @@
+import { Button, Card, CardContent, FormDialog, TextField } from '@doscientos/ui'
+import { Link } from '@tanstack/react-router'
+import { ArrowRight, Check, History, Mail, Printer, Send } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+
+import { canOpen, useDemoAuth } from '@/features/access'
+
+import { useServiceAction } from '../application/service-hooks'
+import { isBooked, money, shortDate, suggestedDeposit, type Service } from '../domain/operations'
+import { RouteLabel, StatusBadge } from './operation-primitives'
+import { QuotePrint } from './quote-print'
+import { TripEditor } from './trip-editor'
+
+export function RequestDetail({ service }: { service: Service }) {
+  const booked = isBooked(service)
+  const { account } = useDemoAuth()
+  const canSeeTraffic = account ? canOpen(account, '/trafico') : false
+  const { error, run } = useServiceAction(service.reference)
+  const [edit, setEdit] = useState(false)
+  const [payment, setPayment] = useState(false)
+  const quote = service.quoteCents ?? 0
+
+  function savePayment(event: FormEvent<HTMLFormElement>) {
+    const value = new FormData(event.currentTarget).get('payment')
+    if (
+      typeof value === 'string' &&
+      run({ kind: 'payment', cents: Math.round(Number(value.replace(',', '.')) * 100) })
+    )
+      setPayment(false)
+  }
+  return (
+    <div className="min-w-0">
+      <Card
+        variant="flat"
+        className="no-print border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
+      >
+        <CardContent className="p-0">
+          <header className="flex flex-wrap justify-between gap-3 p-4 sm:p-5">
+            <div className="min-w-0">
+              <p className="text-muted-foreground mb-1 text-[11px] font-semibold tabular-nums">
+                {service.reference}
+              </p>
+              <h2 className="text-lg font-bold tracking-tight wrap-anywhere">{service.customer}</h2>
+            </div>
+            <div>
+              <StatusBadge stage={service.stage} />
+            </div>
+          </header>
+          {service.message ? (
+            <section
+              aria-label="Consulta original"
+              className="bg-muted/70 mx-4 mb-4 rounded-lg p-3 sm:mx-5"
+            >
+              <p className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs font-medium">
+                <Mail size={14} aria-hidden="true" />
+                {service.channel} <span aria-hidden="true">·</span> {service.received}
+              </p>
+              <p className="text-sm leading-6 wrap-anywhere whitespace-pre-line">
+                {service.message}
+              </p>
+            </section>
+          ) : null}
+          {service.stage === 'new' || service.stage === 'draft' || edit ? (
+            <TripEditor
+              key={service.reference + service.stage}
+              service={service}
+              onSave={(trip, cents) => {
+                if (run({ kind: 'quote', trip, cents })) setEdit(false)
+              }}
+            />
+          ) : null}
+          {service.stage !== 'new' ? (
+            <section
+              className="border-border grid gap-3 border-t p-4 sm:p-5"
+              aria-label="Presupuesto y reserva"
+            >
+              {quote > 0 && (
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold">
+                      <RouteLabel trip={service.trip} />
+                    </p>
+                    <p className="text-muted-foreground mt-1 text-xs">
+                      {shortDate(service.trip.date)} · {service.trip.departure} ·{' '}
+                      {service.trip.passengers} viajeros
+                    </p>
+                  </div>
+                  <span className="text-lg font-bold tabular-nums">{money(quote)}</span>
+                </div>
+              )}
+              {service.followUp ? (
+                <p className="text-muted-foreground text-xs">
+                  Seguimiento pendiente: {service.followUp}. Se cancela al confirmar la reserva.
+                </p>
+              ) : null}
+              {booked ? (
+                <dl className="bg-muted/70 grid grid-cols-3 gap-2 rounded-lg p-3 text-xs">
+                  <div>
+                    <dt className="text-muted-foreground">Anticipo inicial</dt>
+                    <dd className="mt-1 font-semibold tabular-nums">
+                      {money(service.advanceCents ?? suggestedDeposit(quote))}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Pagado</dt>
+                    <dd className="mt-1 font-semibold tabular-nums">{money(service.payments)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Pendiente</dt>
+                    <dd className="mt-1 font-semibold tabular-nums">
+                      {money(quote - service.payments)}
+                    </dd>
+                  </div>
+                </dl>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="ghost" onPress={() => window.print()}>
+                  <Printer aria-hidden="true" size={14} /> Imprimir presupuesto
+                </Button>
+                {service.stage === 'draft' ? (
+                  <Button size="sm" onPress={() => run({ kind: 'send' })}>
+                    <Send size={14} aria-hidden="true" /> Registrar envío
+                  </Button>
+                ) : null}
+                {service.stage === 'quoted' ? (
+                  <>
+                    <Button size="sm" onPress={() => run({ kind: 'accept' })}>
+                      <Check size={15} aria-hidden="true" /> Confirmar reserva
+                    </Button>
+                    {!edit && (
+                      <Button size="sm" variant="outline" onPress={() => setEdit(true)}>
+                        Revisar presupuesto
+                      </Button>
+                    )}
+                  </>
+                ) : null}
+                {booked ? (
+                  <>
+                    {canSeeTraffic ? (
+                      <Link
+                        to="/trafico"
+                        search={{ ref: service.reference }}
+                        className="bg-primary text-primary-foreground inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold"
+                      >
+                        Abrir en Tráfico <ArrowRight size={14} aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">
+                        Reserva disponible para Tráfico.
+                      </span>
+                    )}
+                    {service.payments < quote && (
+                      <Button size="sm" variant="outline" onPress={() => setPayment(true)}>
+                        Registrar pago externo
+                      </Button>
+                    )}
+                    {!edit && service.stage === 'booked' && (
+                      <Button size="sm" variant="ghost" onPress={() => setEdit(true)}>
+                        Revisar datos
+                      </Button>
+                    )}
+                  </>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+          {error && !payment ? (
+            <p
+              role="alert"
+              className="mx-4 mb-4 rounded-md bg-[#fff0f2] px-3 py-2 text-sm text-[#8e2533]"
+            >
+              {error}
+            </p>
+          ) : null}
+          <section className="border-border border-t px-4 py-4 sm:px-5" aria-label="Historial">
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold">
+              <History size={15} aria-hidden="true" /> Historial
+            </h3>
+            <ul className="mt-2 grid gap-2">
+              {service.events.slice(0, 5).map((event, index) => (
+                <li
+                  key={event.date + String(index)}
+                  className="border-border border-l-2 pl-2.5 text-xs leading-5"
+                >
+                  <p>{event.title}</p>
+                  <p className="text-muted-foreground">{event.date}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </CardContent>
+        <FormDialog
+          open={payment}
+          onOpenChange={setPayment}
+          title="Registrar pago externo"
+          submitLabel="Guardar pago"
+          cancelLabel="Cancelar"
+          onSubmit={savePayment}
+        >
+          <p className="text-muted-foreground text-sm">
+            Anota un pago recibido fuera de la aplicación.
+          </p>
+          <TextField
+            name="payment"
+            label="Importe (€)"
+            type="number"
+            min={0.01}
+            max={(quote - service.payments) / 100}
+            step={0.01}
+            required
+          />
+          {error ? (
+            <p role="alert" className="text-sm text-[#8e2533]">
+              {error}
+            </p>
+          ) : null}
+        </FormDialog>
+      </Card>
+      <QuotePrint service={service} />
+    </div>
+  )
+}
