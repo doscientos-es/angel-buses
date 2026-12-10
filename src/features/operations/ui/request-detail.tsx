@@ -11,6 +11,7 @@ import { isBooked, money, shortDate, suggestedDeposit, type Service } from '../d
 import { ConfirmationPanel } from './confirmation-panel'
 import { RouteLabel, StatusBadge } from './operation-primitives'
 import { QuotePrint } from './quote-print'
+import { RequestManageActions } from './request-manage'
 import { TripEditor } from './trip-editor'
 
 export function RequestDetail({ service }: { service: Service }) {
@@ -45,8 +46,9 @@ export function RequestDetail({ service }: { service: Service }) {
               </p>
               <h2 className="text-lg font-bold tracking-tight wrap-anywhere">{service.customer}</h2>
             </div>
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <StatusBadge stage={service.stage} />
+              <RequestManageActions service={service} />
             </div>
           </header>
           {service.message ? (
@@ -97,7 +99,7 @@ export function RequestDetail({ service }: { service: Service }) {
                 </p>
               ) : null}
               {booked ? (
-              <dl className="bg-muted/70 grid grid-cols-3 gap-2 rounded-lg p-2.5 text-xs">
+                <dl className="bg-muted/70 grid grid-cols-3 gap-2 rounded-lg p-2.5 text-xs">
                   <div>
                     <dt className="text-muted-foreground">Anticipo inicial</dt>
                     <dd className="mt-1 font-semibold tabular-nums">

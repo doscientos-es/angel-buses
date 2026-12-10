@@ -48,7 +48,9 @@ export function ExpenseRow({
           Motivo del rechazo: {expense.rejectionReason}
         </p>
       ) : null}
-      {actions ? <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
+      ) : null}
     </li>
   )
 }

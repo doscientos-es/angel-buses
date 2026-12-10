@@ -39,7 +39,7 @@ export function ReceiptThumbs({
             aria-label={'Ver justificante ' + (index + 1) + ' de ' + receipts.length}
             className={
               sizes[size] +
-              ' border-border bg-muted block shrink-0 overflow-hidden rounded-md border enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2'
+              ' border-border bg-muted block shrink-0 overflow-hidden rounded-md border focus-visible:outline-2 focus-visible:outline-offset-2 enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-[var(--primary)]'
             }
           >
             <img src={receipt.dataUrl} alt="" className="size-full object-cover" loading="lazy" />
@@ -67,7 +67,9 @@ export function ReceiptViewer({
     <Dialog
       open={Boolean(receipt)}
       onOpenChange={(open) => !open && onClose()}
-      title={receipt ? 'Justificante ' + ((index ?? 0) + 1) + ' de ' + receipts.length : 'Justificante'}
+      title={
+        receipt ? 'Justificante ' + ((index ?? 0) + 1) + ' de ' + receipts.length : 'Justificante'
+      }
       size="lg"
     >
       {receipt && index !== null ? (

@@ -88,8 +88,23 @@ export function InboxPage({
   if (detail) {
     const service = workspace.services.find((row) => row.reference === search.ref)
     return (
-      <WorkspacePage title="Solicitud" actions={<Link to="/" search={{ q: search.q, estado: search.estado }} className="text-primary text-sm font-semibold">← Volver a solicitudes</Link>}>
-        {service ? <RequestDetail service={service} /> : <EmptyBlock title="No se encontró la solicitud" />}
+      <WorkspacePage
+        title="Solicitud"
+        actions={
+          <Link
+            to="/"
+            search={{ q: search.q, estado: search.estado }}
+            className="text-primary text-sm font-semibold"
+          >
+            ← Volver a solicitudes
+          </Link>
+        }
+      >
+        {service ? (
+          <RequestDetail service={service} />
+        ) : (
+          <EmptyBlock title="No se encontró la solicitud" />
+        )}
       </WorkspacePage>
     )
   }
@@ -111,7 +126,10 @@ export function InboxPage({
       }
     >
       <div className="no-print grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center">
-        <nav className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto pb-0.5" aria-label="Filtrar solicitudes">
+        <nav
+          className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto pb-0.5"
+          aria-label="Filtrar solicitudes"
+        >
           {filters.map(({ id, label }) => (
             <Link
               key={label}

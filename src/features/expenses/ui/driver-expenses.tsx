@@ -3,13 +3,7 @@ import { Plus, ReceiptText } from 'lucide-react'
 import { useState } from 'react'
 
 import { useDemoAuth } from '@/features/access'
-import {
-  EmptyBlock,
-  WorkspacePage,
-  money,
-  shortDate,
-  useWorkspace,
-} from '@/features/operations'
+import { EmptyBlock, WorkspacePage, money, shortDate, useWorkspace } from '@/features/operations'
 
 import { useExpenses } from '../application/expenses'
 import { totalsOf, type Expense } from '../domain/expenses'
@@ -74,7 +68,9 @@ export function DriverExpenses({ initialService }: { initialService?: string }) 
                       expense={expense}
                       meta={
                         expense.serviceRef +
-                        (service ? ' · ' + service.customer + ' · ' + shortDate(service.trip.date) : '')
+                        (service
+                          ? ' · ' + service.customer + ' · ' + shortDate(service.trip.date)
+                          : '')
                       }
                       onOpenReceipt={(index) => setViewer({ expense, index })}
                     />
@@ -86,13 +82,19 @@ export function DriverExpenses({ initialService }: { initialService?: string }) 
         ) : (
           <EmptyBlock title="Aún no has registrado gastos">
             <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-              <ReceiptText size={14} aria-hidden="true" /> Pulsa «Registrar gasto» y haz una foto del ticket.
+              <ReceiptText size={14} aria-hidden="true" /> Pulsa «Registrar gasto» y haz una foto
+              del ticket.
             </p>
           </EmptyBlock>
         )}
       </div>
       {open ? (
-        <ExpenseFormDialog open={open} onOpenChange={setOpen} services={services} initialRef={initialService} />
+        <ExpenseFormDialog
+          open={open}
+          onOpenChange={setOpen}
+          services={services}
+          initialRef={initialService}
+        />
       ) : null}
       <ReceiptViewer
         receipts={viewer?.expense.receipts ?? []}

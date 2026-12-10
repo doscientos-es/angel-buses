@@ -11,8 +11,8 @@ import {
 import { BusFront, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
-import { useWorkspace } from '../application/workspace'
 import type { ResourceAction } from '../application/resource-actions'
+import { useWorkspace } from '../application/workspace'
 import { EmptyBlock, WorkspacePage } from './operation-primitives'
 
 type Kind = 'drivers' | 'vehicles'
@@ -55,7 +55,8 @@ export function ResourcesPage() {
   function save(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget)
     const id = target?.id
-    if (kind === 'drivers') run({ kind: 'saveDriver', id, name: text(data, 'name') }, 'Conductor guardado')
+    if (kind === 'drivers')
+      run({ kind: 'saveDriver', id, name: text(data, 'name') }, 'Conductor guardado')
     else
       run(
         {
@@ -79,21 +80,36 @@ export function ResourcesPage() {
         </Button>
       }
     >
-      <SegmentedControl aria-label="Tipo de recurso" value={kind} onChange={(v) => setKind(v as Kind)} className="w-fit">
+      <SegmentedControl
+        aria-label="Tipo de recurso"
+        value={kind}
+        onChange={(v) => setKind(v as Kind)}
+        className="w-fit"
+      >
         <SegmentedControlItem value="drivers">Conductores · {drivers.length}</SegmentedControlItem>
         <SegmentedControlItem value="vehicles">Vehículos · {vehicles.length}</SegmentedControlItem>
       </SegmentedControl>
       {kind === 'drivers' ? (
         <p className="text-muted-foreground max-w-2xl text-xs">
-          Cada conductor puede entrar con su propia cuenta desde «Elige tu cuenta» y solo ve sus servicios y gastos.
+          Cada conductor puede entrar con su propia cuenta desde «Elige tu cuenta» y solo ve sus
+          servicios y gastos.
         </p>
       ) : null}
       {rows.length ? (
-        <Card variant="flat" className="border-border bg-background max-w-3xl gap-0 rounded-xl border py-0">
+        <Card
+          variant="flat"
+          className="border-border bg-background max-w-3xl gap-0 rounded-xl border py-0"
+        >
           <CardContent className="p-0">
-            <ul className="divide-border divide-y" aria-label={kind === 'drivers' ? 'Conductores' : 'Vehículos'}>
+            <ul
+              className="divide-border divide-y"
+              aria-label={kind === 'drivers' ? 'Conductores' : 'Vehículos'}
+            >
               {rows.map((row) => (
-                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
+                <li
+                  key={row.id}
+                  className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4"
+                >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="bg-accent text-accent-foreground grid size-9 shrink-0 place-items-center rounded-lg">
                       <Icon size={17} aria-hidden="true" />
@@ -107,10 +123,20 @@ export function ResourcesPage() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" variant="outline" aria-label={'Editar ' + row.name} onPress={() => setEditing({ kind, mode: 'edit', id: row.id })}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={'Editar ' + row.name}
+                      onPress={() => setEditing({ kind, mode: 'edit', id: row.id })}
+                    >
                       <Pencil size={14} aria-hidden="true" /> Editar
                     </Button>
-                    <Button size="sm" variant="ghost" aria-label={'Eliminar ' + row.name} onPress={() => setEditing({ kind, mode: 'delete', id: row.id })}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={'Eliminar ' + row.name}
+                      onPress={() => setEditing({ kind, mode: 'delete', id: row.id })}
+                    >
                       <Trash2 size={14} aria-hidden="true" /> Eliminar
                     </Button>
                   </div>
@@ -130,14 +156,38 @@ export function ResourcesPage() {
         cancelLabel="Cancelar"
         onSubmit={save}
       >
-        <TextField key={target?.id ?? 'new'} name="name" label="Nombre" required maxLength={60} defaultValue={target?.name ?? ''} />
+        <TextField
+          key={target?.id ?? 'new'}
+          name="name"
+          label="Nombre"
+          required
+          maxLength={60}
+          defaultValue={target?.name ?? ''}
+        />
         {kind === 'vehicles' ? (
           <>
-            <TextField name="seats" label="Plazas" type="number" min={1} max={90} required defaultValue={String(target && 'seats' in target ? target.seats : '')} />
-            <TextField name="plate" label="Matrícula o identificador" maxLength={20} defaultValue={target && 'plate' in target ? target.plate : ''} />
+            <TextField
+              name="seats"
+              label="Plazas"
+              type="number"
+              min={1}
+              max={90}
+              required
+              defaultValue={String(target && 'seats' in target ? target.seats : '')}
+            />
+            <TextField
+              name="plate"
+              label="Matrícula o identificador"
+              maxLength={20}
+              defaultValue={target && 'plate' in target ? target.plate : ''}
+            />
           </>
         ) : null}
-        {error ? <p role="alert" className="text-sm text-[#8e2533]">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-[#8e2533]">
+            {error}
+          </p>
+        ) : null}
       </FormDialog>
       <FormDialog
         open={editing?.mode === 'delete'}
@@ -145,10 +195,22 @@ export function ResourcesPage() {
         title={'Eliminar ' + noun}
         submitLabel="Eliminar"
         cancelLabel="Cancelar"
-        onSubmit={() => target && run(kind === 'drivers' ? { kind: 'removeDriver', id: target.id } : { kind: 'removeVehicle', id: target.id }, 'Recurso eliminado')}
+        onSubmit={() =>
+          target &&
+          run(
+            kind === 'drivers'
+              ? { kind: 'removeDriver', id: target.id }
+              : { kind: 'removeVehicle', id: target.id },
+            'Recurso eliminado',
+          )
+        }
       >
         <p className="text-sm">¿Eliminar «{target?.name}»? Esta acción no se puede deshacer.</p>
-        {error ? <p role="alert" className="text-sm text-[#8e2533]">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-[#8e2533]">
+            {error}
+          </p>
+        ) : null}
       </FormDialog>
     </WorkspacePage>
   )

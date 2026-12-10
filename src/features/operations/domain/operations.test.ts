@@ -1,11 +1,70 @@
 import { describe, expect, it } from 'vitest'
 
 import { runAutomations } from '../application/confirmation-automation'
+import { applyResourceAction } from '../application/resource-actions'
 import { applyServiceAction, defaultQuote } from '../application/service-actions'
 import { localAssistant } from '../infrastructure/demo-adapters'
 import { createFixture, fixture } from '../infrastructure/sample-data'
 import { HOUR } from './confirmation'
-import { invoiceOptions, suggestAssignment } from './operations'
+import { defaultResources, invoiceOptions, suggestAssignment } from './operations'
+
+describe('conductores, veh�culos y servicios editables', () => {
+  const ws = createFixture()
+  it('da de alta, edita y elimina un conductor', () => {
+    let next = applyResourceAction(ws, { kind: 'saveDriver', name: '  Pau   Sala ' })
+    const added = next.resources.drivers.at(-1)
+    expect(added).toMatchObject({ id: 'conductor-04', name: 'Pau Sala', initials: 'PS' })
+    next = applyResourceAction(next, { kind: 'saveDriver', id: 'conductor-04', name: 'Pau Soler' })
+    expect(next.resources.drivers.at(-1)?.name).toBe('Pau Soler')
+    next = applyResourceAction(next, { kind: 'removeDriver', id: 'conductor-04' })
+    expect(next.resources.drivers).toHaveLength(3)
+    expect(() => applyResourceAction(next, { kind: 'saveDriver', name: 'marta vidal' })).toThrow()
+  })
+  it('no elimina recursos asignados ni reduce plazas por debajo de los viajeros', () => {
+    const used = ws.services.find((s) => s.stage === 'published' && s.vehicleId && s.driverId)
+    if (!used?.vehicleId || !used.driverId) throw new Error('Sin servicio publicado')
+    expect(() =>
+      applyResourceAction(ws, { kind: 'removeDriver', id: used.driverId ?? '' }),
+    ).toThrow()
+    expect(() =>
+      applyResourceAction(ws, { kind: 'removeVehicle', id: used.vehicleId ?? '' }),
+    ).toThrow()
+    expect(() =>
+      applyResourceAction(ws, {
+        kind: 'saveVehicle',
+        id: used.vehicleId,
+        name: 'X1',
+        seats: 5,
+        plate: '',
+      }),
+    ).toThrow()
+  })
+  it('un conductor nuevo se puede asignar y se libera la asignaci�n', () => {
+    const next = applyResourceAction(ws, { kind: 'saveDriver', name: 'Pau Sala' })
+    const booked = next.services.find((s) => s.stage === 'booked')
+    if (!booked) throw new Error('Sin reserva')
+    const free = applyServiceAction(
+      booked,
+      { kind: 'assign', vehicleId: 'flota-01', driverId: 'conductor-04' },
+      [],
+      Date.now(),
+      next.resources,
+    )
+    expect(free.driverId).toBe('conductor-04')
+    const back = applyServiceAction(free, { kind: 'unassign' }, [])
+    expect(back).toMatchObject({ stage: 'booked', vehicleId: undefined })
+    expect(() =>
+      applyServiceAction(booked, { kind: 'edit', customer: ' ', channel: 'Web', message: 'x' }, []),
+    ).toThrow()
+    expect(
+      applyServiceAction(
+        booked,
+        { kind: 'edit', customer: 'Nuevo', channel: 'Web', message: 'm' },
+        [],
+      ).customer,
+    ).toBe('Nuevo')
+  })
+})
 
 describe('recorrido de Torres Bus', () => {
   it('mantiene referencia, cancela seguimiento y genera facturación solo después de publicar', () => {
@@ -51,7 +110,10 @@ describe('confirmación automática del presupuesto', () => {
     return applyServiceAction(base, { kind: 'send' }, [], t0)
   }
   const run = (service: ReturnType<typeof sent>, at: number) =>
-    runAutomations({ version: 2, clockOffsetMs: 0, services: [service] }, at).services[0]
+    runAutomations(
+      { version: 2, clockOffsetMs: 0, resources: defaultResources, services: [service] },
+      at,
+    ).services[0]
   const states = (s?: ReturnType<typeof sent>) => s?.confirmation?.steps.map((x) => x.state)
 
   it('calcula los plazos desde la solicitud de confirmación', () => {
@@ -70,7 +132,12 @@ describe('confirmación automática del presupuesto', () => {
   it('no duplica avisos al ejecutarse varias veces ni al recargar', () => {
     const once = run(sent(), t0 + 30 * HOUR)
     if (!once) throw new Error('Sin servicio')
-    const ws = { version: 2 as const, clockOffsetMs: 0, services: [once] }
+    const ws = {
+      version: 2 as const,
+      clockOffsetMs: 0,
+      resources: defaultResources,
+      services: [once],
+    }
     expect(runAutomations(ws, t0 + 31 * HOUR)).toBe(ws)
     expect(once.confirmation?.steps[0]?.doneAt).toBe(t0 + 24 * HOUR)
   })

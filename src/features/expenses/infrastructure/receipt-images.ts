@@ -13,7 +13,9 @@ function load(file: File): Promise<HTMLImageElement> {
     }
     image.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('No se pudo leer "' + file.name + '". Prueba con otra fotografía (JPG o PNG).'))
+      reject(
+        new Error('No se pudo leer "' + file.name + '". Prueba con otra fotografía (JPG o PNG).'),
+      )
     }
     image.src = url
   })

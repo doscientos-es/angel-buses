@@ -22,12 +22,17 @@ function ticketSvg(t: Ticket) {
   const total = t.lines.reduce((sum, [, value]) => sum + value, 0)
   const rows: string[] = []
   let y = 40
-  const text = (value: string, opts: { x?: number; anchor?: string; bold?: boolean; size?: number } = {}) =>
+  const text = (
+    value: string,
+    opts: { x?: number; anchor?: string; bold?: boolean; size?: number } = {},
+  ) =>
     rows.push(
       `<text x="${opts.x ?? 24}" y="${y}" text-anchor="${opts.anchor ?? 'start'}" font-size="${opts.size ?? 12}" font-weight="${opts.bold ? 700 : 400}">${esc(value)}</text>`,
     )
   const rule = () => {
-    rows.push(`<line x1="24" x2="${W - 24}" y1="${y - 5}" y2="${y - 5}" stroke="#9a9a9a" stroke-dasharray="3 3"/>`)
+    rows.push(
+      `<line x1="24" x2="${W - 24}" y1="${y - 5}" y2="${y - 5}" stroke="#9a9a9a" stroke-dasharray="3 3"/>`,
+    )
     y += 8
   }
   text(t.merchant.toUpperCase(), { x: W / 2, anchor: 'middle', bold: true, size: 14 })
@@ -53,7 +58,9 @@ function ticketSvg(t: Ticket) {
   text('Gracias por su visita', { x: W / 2, anchor: 'middle', size: 11 })
   y += LH + 6
   const height = y + 28
-  const teeth = Array.from({ length: 17 }, (_, i) => `${i * 20},${height - (i % 2 ? 0 : 8)}`).join(' ')
+  const teeth = Array.from({ length: 17 }, (_, i) => `${i * 20},${height - (i % 2 ? 0 : 8)}`).join(
+    ' ',
+  )
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W + 40} ${height + 24}" width="${W + 40}" height="${height + 24}">` +
     `<rect width="100%" height="100%" fill="#d9d6cd"/>` +

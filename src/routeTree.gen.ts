@@ -14,7 +14,10 @@ import { Route as ConductorRouteImport } from './routes/conductor'
 import { Route as FacturacionRouteImport } from './routes/facturacion'
 import { Route as GastosRouteImport } from './routes/gastos'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as RecursosRouteImport } from './routes/recursos'
 import { Route as TraficoRouteImport } from './routes/trafico'
+import { Route as FacturacionRefRouteImport } from './routes/facturacion.$ref'
+import { Route as SolicitudesRefRouteImport } from './routes/solicitudes.$ref'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,43 +44,84 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecursosRoute = RecursosRouteImport.update({
+  id: '/recursos',
+  path: '/recursos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TraficoRoute = TraficoRouteImport.update({
   id: '/trafico',
   path: '/trafico',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FacturacionRefRoute = FacturacionRefRouteImport.update({
+  id: '/$ref',
+  path: '/$ref',
+  getParentRoute: () => FacturacionRoute,
+} as any)
+const SolicitudesRefRoute = SolicitudesRefRouteImport.update({
+  id: '/solicitudes/$ref',
+  path: '/solicitudes/$ref',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/conductor': typeof ConductorRoute
-  '/facturacion': typeof FacturacionRoute
+  '/facturacion': typeof FacturacionRouteWithChildren
   '/gastos': typeof GastosRoute
   '/login': typeof LoginRoute
+  '/recursos': typeof RecursosRoute
   '/trafico': typeof TraficoRoute
+  '/facturacion/$ref': typeof FacturacionRefRoute
+  '/solicitudes/$ref': typeof SolicitudesRefRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/conductor': typeof ConductorRoute
-  '/facturacion': typeof FacturacionRoute
+  '/facturacion': typeof FacturacionRouteWithChildren
   '/gastos': typeof GastosRoute
   '/login': typeof LoginRoute
+  '/recursos': typeof RecursosRoute
   '/trafico': typeof TraficoRoute
+  '/facturacion/$ref': typeof FacturacionRefRoute
+  '/solicitudes/$ref': typeof SolicitudesRefRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/conductor': typeof ConductorRoute
-  '/facturacion': typeof FacturacionRoute
+  '/facturacion': typeof FacturacionRouteWithChildren
   '/gastos': typeof GastosRoute
   '/login': typeof LoginRoute
+  '/recursos': typeof RecursosRoute
   '/trafico': typeof TraficoRoute
+  '/facturacion/$ref': typeof FacturacionRefRoute
+  '/solicitudes/$ref': typeof SolicitudesRefRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/conductor' | '/facturacion' | '/gastos' | '/login' | '/trafico'
+    | '/'
+    | '/conductor'
+    | '/facturacion'
+    | '/gastos'
+    | '/login'
+    | '/recursos'
+    | '/trafico'
+    | '/facturacion/$ref'
+    | '/solicitudes/$ref'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/conductor' | '/facturacion' | '/gastos' | '/login' | '/trafico'
+  to:
+    | '/'
+    | '/conductor'
+    | '/facturacion'
+    | '/gastos'
+    | '/login'
+    | '/recursos'
+    | '/trafico'
+    | '/facturacion/$ref'
+    | '/solicitudes/$ref'
   id:
     | '__root__'
     | '/'
@@ -85,16 +129,21 @@ export interface FileRouteTypes {
     | '/facturacion'
     | '/gastos'
     | '/login'
+    | '/recursos'
     | '/trafico'
+    | '/facturacion/$ref'
+    | '/solicitudes/$ref'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConductorRoute: typeof ConductorRoute
-  FacturacionRoute: typeof FacturacionRoute
+  FacturacionRoute: typeof FacturacionRouteWithChildren
   GastosRoute: typeof GastosRoute
   LoginRoute: typeof LoginRoute
+  RecursosRoute: typeof RecursosRoute
   TraficoRoute: typeof TraficoRoute
+  SolicitudesRefRoute: typeof SolicitudesRefRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -134,6 +183,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recursos': {
+      id: '/recursos'
+      path: '/recursos'
+      fullPath: '/recursos'
+      preLoaderRoute: typeof RecursosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trafico': {
       id: '/trafico'
       path: '/trafico'
@@ -141,16 +197,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TraficoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/facturacion/$ref': {
+      id: '/facturacion/$ref'
+      path: '/$ref'
+      fullPath: '/facturacion/$ref'
+      preLoaderRoute: typeof FacturacionRefRouteImport
+      parentRoute: typeof FacturacionRoute
+    }
+    '/solicitudes/$ref': {
+      id: '/solicitudes/$ref'
+      path: '/solicitudes/$ref'
+      fullPath: '/solicitudes/$ref'
+      preLoaderRoute: typeof SolicitudesRefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
+
+interface FacturacionRouteChildren {
+  FacturacionRefRoute: typeof FacturacionRefRoute
+}
+
+const FacturacionRouteChildren: FacturacionRouteChildren = {
+  FacturacionRefRoute: FacturacionRefRoute,
+}
+
+const FacturacionRouteWithChildren = FacturacionRoute._addFileChildren(
+  FacturacionRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConductorRoute: ConductorRoute,
-  FacturacionRoute: FacturacionRoute,
+  FacturacionRoute: FacturacionRouteWithChildren,
   GastosRoute: GastosRoute,
   LoginRoute: LoginRoute,
+  RecursosRoute: RecursosRoute,
   TraficoRoute: TraficoRoute,
+  SolicitudesRefRoute: SolicitudesRefRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

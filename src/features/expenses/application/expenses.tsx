@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import { canChange, useDemoAuth } from '@/features/access'
 import { useWorkspace } from '@/features/operations'
@@ -119,9 +127,7 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     [all, account],
   )
   return (
-    <ExpensesContext.Provider
-      value={{ expenses, loading, persistent, create, review, reset }}
-    >
+    <ExpensesContext.Provider value={{ expenses, loading, persistent, create, review, reset }}>
       {children}
     </ExpensesContext.Provider>
   )
