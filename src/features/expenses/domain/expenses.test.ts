@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+
+import { createFixture } from '@/features/operations/infrastructure/sample-data'
+
+import { createSampleExpenses } from '../infrastructure/sample-expenses'
+import {
+  assertNewExpense,
+  filterExpenses,
+  groupTotals,
+  parseEuros,
+  totalsOf,
+  type NewExpense,
+} from './expenses'
+
+const now = Date.now()
+const seed = createSampleExpenses(now)
+const valid: NewExpense = {
+  serviceRef: 'TB-0257',
+  category: 'fuel',
+  cents: 5000,
+  date: '2026-12-18',
+  description: 'Repostaje',
+  receipts: [],
+}
+
+describe('gastos de conductores', () => {
+  it('las muestras coinciden con servicios publicados, su vehículo y su conductor', () => {
+    const services = createFixture(now).services
+    for (const expense of seed) {
+      const service = services.find((s) => s.reference === expense.serviceRef)
+      expect(service?.stage, expense.id).toBe('published')
+      expect(service?.driverId, expense.id).toBe(expense.driverId)
+      expect(service?.vehicleId, expense.id).toBe(expense.vehicleId)
+      expect(expense.receipts.length, expense.id).toBeGreaterThan(0)
+      expect(expense.receipts[0]?.dataUrl).toMatch(/^data:image\/svg\+xml/u)
+    }
+    expect(new Set(seed.map((e) => e.status))).toEqual(new Set(['pending', 'approved', 'rejected']))
+    expect(seed.filter((e) => e.status === 'rejected').every((e) => e.rejectionReason)).toBe(true)
+  })
+  it('filtra por conductor, servicio, vehículo, categoría, estado y fechas', () => {
+    expect(
+      filterExpenses(seed, { driverId: 'conductor-02' }).every(
+        (e) => e.driverId === 'conductor-02',
+      ),
+    ).toBe(true)
+    expect(filterExpenses(seed, { category: 'fuel', status: 'pending' })).toHaveLength(1)
+    expect(filterExpenses(seed, { serviceRef: 'TB-0257', vehicleId: 'flota-01' })).toHaveLength(2)
+    expect(filterExpenses(seed, { from: '2026-12-21' }).map((e) => e.serviceRef)).toEqual([
+      'TB-0242',
+      'TB-0242',
+    ])
+    expect(filterExpenses(seed, { q: 'lavado' })).toHaveLength(1)
+  })
+  it('acumula aprobados y pendientes por servicio, vehículo y conductor sin contar rechazados', () => {
+    const total = totalsOf(seed)
+    expect(total.approvedCents).toBe(6240 + 510 + 2370)
+    expect(total.pendingCents).toBe(835 + 1200 + 4890 + 900)
+    const byService = groupTotals(seed, 'serviceRef')
+    expect(byService.find((g) => g.id === 'TB-0249')).toMatchObject({
+      approvedCents: 0,
+      pendingCents: 1200,
+      count: 1,
+    })
+    expect(groupTotals(seed, 'driverId').reduce((n, g) => n + g.approvedCents, 0)).toBe(
+      total.approvedCents,
+    )
+    expect(groupTotals(seed, 'vehicleId').length).toBe(4)
+  })
+  it('valida importe, fecha, descripción y número de fotografías', () => {
+    expect(() => assertNewExpense(valid)).not.toThrow()
+    expect(() => assertNewExpense({ ...valid, cents: 0 })).toThrow()
+    expect(() => assertNewExpense({ ...valid, cents: 600_000 })).toThrow()
+    expect(() => assertNewExpense({ ...valid, date: '18/12/2026' })).toThrow()
+    expect(() => assertNewExpense({ ...valid, description: '  ' })).toThrow()
+    const photo = { id: 'a', name: 'a.jpg', mimeType: 'image/jpeg', dataUrl: 'data:' }
+    expect(() => assertNewExpense({ ...valid, receipts: Array(7).fill(photo) })).toThrow()
+    expect(parseEuros('12,5')).toBe(1250)
+  })
+})

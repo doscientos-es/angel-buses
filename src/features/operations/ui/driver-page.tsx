@@ -1,6 +1,6 @@
 import { Badge, Card, CardContent, SelectField } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { BusFront, CalendarClock, Receipt, Users } from 'lucide-react'
+import { BusFront, CalendarClock, ExternalLink, Receipt, Users } from 'lucide-react'
 
 import { useDemoAuth } from '@/features/access'
 
@@ -64,6 +64,16 @@ export function DriverPage({
                   <RouteLabel trip={s.trip} />
                 </TripPin>
               </p>
+              {s.trip.origin.trim() && s.trip.destination.trim() ? (
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(s.trip.origin)}&destination=${encodeURIComponent(s.trip.destination)}&travelmode=driving`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="bg-primary text-primary-foreground flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold"
+                >
+                  <ExternalLink size={16} aria-hidden="true" /> Abrir ruta en Google Maps
+                </a>
+              ) : null}
               <ul className="border-border grid gap-2 border-t pt-3 text-[13px]">
                 <li className="flex items-center gap-2">
                   <CalendarClock size={17} aria-hidden="true" />

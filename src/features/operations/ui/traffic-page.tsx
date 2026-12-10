@@ -287,7 +287,7 @@ export function TrafficPage({
         />
         <SearchField
           aria-label="Buscar servicios de tráfico"
-          placeholder="Cliente, referencia o trayecto"
+          placeholder="Cliente o trayecto"
           className="w-full min-w-0 sm:w-56"
           value={query ?? ''}
           onChange={(q) => onSearch({ q: q || undefined, ref: undefined })}

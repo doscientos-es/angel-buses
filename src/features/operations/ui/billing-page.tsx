@@ -316,7 +316,7 @@ export function BillingPage({
         />
         <SearchField
           aria-label="Buscar en facturación"
-          placeholder="Cliente, referencia o factura"
+          placeholder="Factura o cliente"
           className="w-full min-w-0 sm:w-56"
           value={query ?? ''}
           onChange={(q) => onSearch({ q: q || undefined, ref: undefined })}
