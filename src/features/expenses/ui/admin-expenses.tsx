@@ -1,14 +1,14 @@
 import {
-  Button,
   Card,
   CardContent,
+  IconButton,
   SegmentedControl,
   SegmentedControlItem,
   Skeleton,
   toast,
 } from '@doscientos/ui'
-import { Check } from 'lucide-react'
-import { useState } from 'react'
+import { Check, FileText } from 'lucide-react'
+import { useRef, useState } from 'react'
 
 import {
   EmptyBlock,
@@ -20,15 +20,10 @@ import {
 } from '@/features/operations'
 
 import { useExpenses } from '../application/expenses'
-import {
-  filterExpenses,
-  groupTotals,
-  totalsOf,
-  type Expense,
-  type ExpenseFilters,
-  type GroupKey,
-} from '../domain/expenses'
+import { queryExpenses, type ExpenseView, type ExpenseViewChange } from '../domain/expense-view'
+import { groupTotals, type Expense, type GroupKey } from '../domain/expenses'
 import { ExpenseFilterBar } from './expense-filters'
+import { ExpensePager } from './expense-pager'
 import { ExpenseTotals, approvedColor, pendingColor } from './expense-primitives'
 import { ExpenseReviewDialog } from './expense-review-dialog'
 import { ExpenseRow } from './expense-row'
@@ -40,17 +35,15 @@ const groups: { key: GroupKey; label: string }[] = [
   { key: 'driverId', label: 'Conductor' },
 ]
 
-export function AdminExpenses() {
+export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: ExpenseViewChange }) {
   const { expenses, loading, review } = useExpenses()
   const { workspace } = useWorkspace()
   const { vehicles, drivers } = useResources()
-  const [filters, setFilters] = useState<ExpenseFilters>({})
   const [group, setGroup] = useState<GroupKey>('serviceRef')
   const [reviewId, setReviewId] = useState<string | null>(null)
   const [approving, setApproving] = useState<string | null>(null)
+  const approvalInFlight = useRef(false)
   const [viewer, setViewer] = useState<{ expense: Expense; index: number } | null>(null)
-  const visible = filterExpenses(expenses, filters)
-  const totals = totalsOf(visible)
   /** Título y, si aporta algo, referencia secundaria de cada grupo. */
   const names = {
     serviceRef: (id: string): [string, string?] => {
@@ -60,11 +53,24 @@ export function AdminExpenses() {
     vehicleId: (id: string): [string, string?] => [vehicles.find((v) => v.id === id)?.name ?? id],
     driverId: (id: string): [string, string?] => [drivers.find((c) => c.id === id)?.name ?? id],
   }
+  const label = (key: GroupKey, id: string) => names[key](id).filter(Boolean).join(' · ')
+  const {
+    matching: visible,
+    rows,
+    totals,
+    range,
+  } = queryExpenses(expenses, view, (expense) =>
+    [
+      label('driverId', expense.driverId),
+      label('serviceRef', expense.serviceRef),
+      label('vehicleId', expense.vehicleId),
+    ].join(' '),
+  )
   const summary = groupTotals(visible, group)
   const peak = Math.max(1, ...summary.map((row) => row.approvedCents + row.pendingCents))
-  const label = (key: GroupKey, id: string) => names[key](id).filter(Boolean).join(' · ')
   async function approve(expense: Expense) {
-    if (approving) return
+    if (approvalInFlight.current) return
+    approvalInFlight.current = true
     setApproving(expense.id)
     try {
       await simulateLatency('server')
@@ -76,28 +82,29 @@ export function AdminExpenses() {
         variant: 'error',
       })
     } finally {
+      approvalInFlight.current = false
       setApproving(null)
     }
   }
   return (
     <WorkspacePage title="Gastos de conductores">
       <ExpenseFilterBar
-        filters={filters}
+        filters={view}
         serviceRefs={[...new Set(expenses.map((e) => e.serviceRef))].sort()}
-        onChange={setFilters}
+        onChange={onView}
       />
       <ExpenseTotals totals={totals} count={visible.length} />
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_16rem]">
         {loading ? (
           <Skeleton className="h-40 w-full" aria-label="Cargando gastos" />
-        ) : visible.length ? (
+        ) : rows.length ? (
           <Card
             variant="flat"
             className="border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
           >
             <CardContent className="p-0">
               <ul className="divide-border divide-y" aria-label="Gastos">
-                {visible.map((expense) => (
+                {rows.map((expense) => (
                   <ExpenseRow
                     key={expense.id}
                     expense={expense}
@@ -111,25 +118,37 @@ export function AdminExpenses() {
                     onOpenReceipt={(index) => setViewer({ expense, index })}
                     actions={
                       <>
-                        <Button size="sm" variant="outline" onPress={() => setReviewId(expense.id)}>
-                          {expense.status === 'pending' ? 'Revisar' : 'Ver detalle'}
-                        </Button>
+                        <IconButton
+                          label={
+                            expense.status === 'pending' ? 'Revisar gasto' : 'Ver detalle del gasto'
+                          }
+                          size="icon-sm"
+                          variant="ghost"
+                          className="size-10"
+                          onPress={() => setReviewId(expense.id)}
+                        >
+                          <FileText size={16} aria-hidden="true" />
+                        </IconButton>
                         {expense.status === 'pending' ? (
-                          <Button
-                            size="sm"
+                          <IconButton
+                            label="Aprobar gasto"
+                            size="icon-sm"
+                            variant="outline"
+                            className="size-10"
                             isPending={approving === expense.id}
                             pendingLabel="Aprobando…"
                             isDisabled={approving !== null && approving !== expense.id}
                             onPress={() => void approve(expense)}
                           >
-                            <Check size={14} aria-hidden="true" /> Aprobar
-                          </Button>
+                            <Check size={16} aria-hidden="true" />
+                          </IconButton>
                         ) : null}
                       </>
                     }
                   />
                 ))}
               </ul>
+              <ExpensePager range={range} onPage={(pagina) => onView({ pagina })} />
             </CardContent>
           </Card>
         ) : (

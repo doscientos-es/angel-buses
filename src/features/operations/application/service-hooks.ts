@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { simulateLatency } from '../infrastructure/latency'
 import { type ServiceAction } from './service-actions'
@@ -20,11 +20,13 @@ export function useServiceAction(reference: string) {
   const { change } = useWorkspace()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const inFlight = useRef(false)
   return {
     error,
     pending,
     run: async (action: ServiceAction) => {
-      if (pending) return false
+      if (inFlight.current) return false
+      inFlight.current = true
       setPending(true)
       setError('')
       try {
@@ -35,6 +37,7 @@ export function useServiceAction(reference: string) {
         setError(cause instanceof Error ? cause.message : 'No se pudo guardar.')
         return false
       } finally {
+        inFlight.current = false
         setPending(false)
       }
     },

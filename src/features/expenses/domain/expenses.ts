@@ -69,8 +69,30 @@ export type ExpenseFilters = {
   q?: string
 }
 
-export function filterExpenses(list: Expense[], f: ExpenseFilters) {
-  const q = f.q?.trim().toLowerCase()
+const searchable = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+export function filterExpenses(
+  list: Expense[],
+  f: ExpenseFilters,
+  searchLabel?: (expense: Expense) => string,
+) {
+  const tokens = searchable(f.q ?? '')
+    .trim()
+    .split(/\s+/u)
+    .filter(Boolean)
+  const matches = (expense: Expense) => {
+    if (!tokens.length) return true
+    const text = searchable(
+      [
+        expense.description,
+        expense.serviceRef,
+        categoryLabels[expense.category],
+        statusLabels[expense.status],
+        searchLabel?.(expense),
+      ].join(' '),
+    )
+    return tokens.every((token) => text.includes(token))
+  }
   return list.filter(
     (e) =>
       (!f.driverId || e.driverId === f.driverId) &&
@@ -80,7 +102,7 @@ export function filterExpenses(list: Expense[], f: ExpenseFilters) {
       (!f.status || e.status === f.status) &&
       (!f.from || e.date >= f.from) &&
       (!f.to || e.date <= f.to) &&
-      (!q || (e.description + ' ' + e.serviceRef).toLowerCase().includes(q)),
+      matches(e),
   )
 }
 

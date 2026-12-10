@@ -1,7 +1,7 @@
-import { Button, Card, CardContent, FormDialog, TextField } from '@doscientos/ui'
+import { Button, Card, CardContent, FormDialog, TextField, toast } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, Check, History, Mail, Printer, Send, X } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import { canOpen, useDemoAuth } from '@/features/access'
 
@@ -21,15 +21,25 @@ export function RequestDetail({ service }: { service: Service }) {
   const { workspace, now, advanceClock } = useWorkspace()
   const { error, run, pending } = useServiceAction(service.reference)
   const [edit, setEdit] = useState(false)
-  const [payment, setPayment] = useState(false)
+  const [payment, setPayment] = useState<number | null>(null)
+  const paymentSubmitted = useRef(false)
   const quote = service.quoteCents ?? 0
 
   function savePayment(event: FormEvent<HTMLFormElement>) {
+    if (payment === null || paymentSubmitted.current) return
     const value = new FormData(event.currentTarget).get('payment')
     if (typeof value !== 'string') return
-    void run({ kind: 'payment', cents: Math.round(Number(value.replace(',', '.')) * 100) }).then(
-      (saved) => saved && setPayment(false),
-    )
+    paymentSubmitted.current = true
+    void run({
+      kind: 'payment',
+      cents: Math.round(Number(value.replace(',', '.')) * 100),
+      expectedPayments: payment,
+    }).then((saved) => {
+      if (saved) {
+        setPayment(null)
+        toast({ title: 'Pago registrado', variant: 'success' })
+      } else paymentSubmitted.current = false
+    })
   }
   return (
     <div className="min-w-0">
@@ -70,7 +80,13 @@ export function RequestDetail({ service }: { service: Service }) {
               service={service}
               pending={pending}
               onSave={(trip, cents) => {
-                void run({ kind: 'quote', trip, cents }).then((saved) => saved && setEdit(false))
+                return run({ kind: 'quote', trip, cents }).then((saved) => {
+                  if (saved) {
+                    setEdit(false)
+                    toast({ title: 'Presupuesto guardado', variant: 'success' })
+                  }
+                  return saved
+                })
               }}
             />
           ) : null}
@@ -180,7 +196,14 @@ export function RequestDetail({ service }: { service: Service }) {
                       </span>
                     )}
                     {service.payments < quote && (
-                      <Button size="sm" variant="outline" onPress={() => setPayment(true)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onPress={() => {
+                          paymentSubmitted.current = false
+                          setPayment(service.payments)
+                        }}
+                      >
                         Registrar pago externo
                       </Button>
                     )}
@@ -202,7 +225,7 @@ export function RequestDetail({ service }: { service: Service }) {
               onAdvance={account?.role === 'admin' ? advanceClock : undefined}
             />
           ) : null}
-          {error && !payment ? (
+          {error && payment === null ? (
             <p
               role="alert"
               className="mx-4 mb-4 rounded-md bg-[#fff0f2] px-3 py-2 text-sm text-[#8e2533]"
@@ -228,8 +251,10 @@ export function RequestDetail({ service }: { service: Service }) {
           </section>
         </CardContent>
         <FormDialog
-          open={payment}
-          onOpenChange={setPayment}
+          open={payment !== null}
+          onOpenChange={(open) => {
+            if (!open) setPayment(null)
+          }}
           title="Registrar pago externo"
           submitLabel="Guardar pago"
           pendingLabel="Guardando…"

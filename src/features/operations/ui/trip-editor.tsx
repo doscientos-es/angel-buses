@@ -1,9 +1,10 @@
 import { Button, TextField } from '@doscientos/ui'
 import { Sparkles } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import { defaultQuote, localAssistant, simulateLatency } from '../application/service-hooks'
 import { money, type Service, type Trip } from '../domain/operations'
+import { hasSameQuote } from '../domain/quote'
 
 export function TripEditor({
   service,
@@ -11,8 +12,7 @@ export function TripEditor({
   pending = false,
 }: {
   service: Service
-  onSave: (trip: Trip, cents: number) => void
-  /** El servidor está guardando: se bloquea el envío para evitar duplicados. */
+  onSave: (trip: Trip, cents: number) => Promise<boolean>
   pending?: boolean
 }) {
   const [trip, setTrip] = useState<Trip>(service.trip)
@@ -20,6 +20,9 @@ export function TripEditor({
   const [show, setShow] = useState(service.stage === 'draft' || Boolean(service.trip.origin))
   const [assisted, setAssisted] = useState(false)
   const [extracting, setExtracting] = useState(false)
+  const submitted = useRef(false)
+  const cents = Math.round(Number(amount.replace(',', '.')) * 100)
+  const canSave = !hasSameQuote(service, trip, cents)
   const estimate = defaultQuote(trip)
   const field = (key: keyof Trip, value: string | number) =>
     setTrip((previous) => ({ ...previous, [key]: value }))
@@ -38,7 +41,11 @@ export function TripEditor({
   }
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    onSave(trip, Math.round(Number(amount.replace(',', '.')) * 100))
+    if (submitted.current || pending || extracting || !canSave) return
+    submitted.current = true
+    void onSave(trip, cents).finally(() => {
+      submitted.current = false
+    })
   }
   return (
     <section className="border-border border-t px-4 py-4 sm:px-5" aria-labelledby="quote-review">
@@ -74,7 +81,11 @@ export function TripEditor({
         </p>
       ) : null}
       {show ? (
-        <form className="mt-4 grid min-w-0 gap-3" onSubmit={submit} aria-busy={extracting}>
+        <form
+          className="mt-4 grid min-w-0 gap-3"
+          onSubmit={submit}
+          aria-busy={extracting || pending}
+        >
           <div className="grid min-w-0 grid-cols-2 gap-3">
             <TextField
               name="origin"
@@ -176,15 +187,18 @@ export function TripEditor({
                 </Button>
               ) : null}
             </div>
-            <Button
-              type="submit"
-              size="sm"
-              isPending={pending}
-              pendingLabel="Guardando…"
-              isDisabled={extracting}
-            >
-              Guardar presupuesto
-            </Button>
+            <div className="flex items-center gap-2">
+              {!canSave ? <span className="text-muted-foreground text-xs">Sin cambios</span> : null}
+              <Button
+                type="submit"
+                size="sm"
+                isPending={pending}
+                pendingLabel="Guardando…"
+                isDisabled={extracting || !canSave}
+              >
+                Guardar presupuesto
+              </Button>
+            </div>
           </div>
         </form>
       ) : null}

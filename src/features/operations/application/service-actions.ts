@@ -14,12 +14,13 @@ import {
   type Service,
   type Trip,
 } from '../domain/operations'
+import { hasSameQuote } from '../domain/quote'
 
 export type ServiceAction =
   | { kind: 'quote'; trip: Trip; cents: number }
   | { kind: 'send' | 'accept' | 'deny' | 'publish' | 'unassign' }
   | { kind: 'edit'; customer: string; channel: Channel; message: string }
-  | { kind: 'payment'; cents: number }
+  | { kind: 'payment'; cents: number; expectedPayments: number }
   | { kind: 'assign'; vehicleId: string; driverId: string }
   | { kind: 'invoice'; invoiceKind: InvoiceKind }
 
@@ -55,11 +56,17 @@ export function applyServiceAction(
         throw new Error('Introduce un precio válido.')
       if (Math.max(s.payments, s.advanceCents ?? 0) > action.cents)
         throw new Error('El nuevo total no puede ser inferior a los pagos registrados.')
+      if (hasSameQuote(s, action.trip, action.cents)) return s
+      const trip = {
+        ...action.trip,
+        origin: action.trip.origin.trim(),
+        destination: action.trip.destination.trim(),
+      }
       if (isBooked(s))
         return update(
           s,
           {
-            trip: action.trip,
+            trip,
             quoteCents: action.cents,
             stage: 'booked',
             advanceCents: s.advanceCents ?? suggestedDeposit(s.quoteCents ?? 0),
@@ -70,11 +77,12 @@ export function applyServiceAction(
         )
       return update(
         s,
-        { trip: action.trip, quoteCents: action.cents, stage: 'draft', confirmation: undefined },
+        { trip, quoteCents: action.cents, stage: 'draft', confirmation: undefined },
         'Presupuesto revisado y guardado',
       )
     }
     case 'send':
+      if (s.stage === 'quoted' && s.confirmation?.status === 'pending') return s
       if (s.stage !== 'draft') throw new Error('Guarda primero el presupuesto.')
       return update(
         s,
@@ -82,6 +90,7 @@ export function applyServiceAction(
         'Envío registrado; avisos a las 24 h y 48 h, denegación a los 7 días',
       )
     case 'accept':
+      if (isBooked(s) && s.confirmation?.status === 'confirmed') return s
       assertPendingQuote(s)
       return update(
         s,
@@ -93,6 +102,7 @@ export function applyServiceAction(
         'Reserva confirmada; avisos pendientes cancelados',
       )
     case 'deny':
+      if (s.stage === 'denied' && s.confirmation?.resolvedBy === 'manual') return s
       assertPendingQuote(s)
       return update(
         s,
@@ -103,6 +113,8 @@ export function applyServiceAction(
         'Solicitud denegada; avisos pendientes cancelados',
       )
     case 'payment':
+      if (s.payments !== action.expectedPayments)
+        throw new Error('El saldo ha cambiado. Cierra y vuelve a abrir el registro de pago.')
       if (
         !isBooked(s) ||
         !Number.isSafeInteger(action.cents) ||
@@ -114,6 +126,12 @@ export function applyServiceAction(
     case 'assign': {
       if (!isBooked(s) || s.stage === 'published')
         throw new Error('Este servicio no admite cambios de asignación.')
+      if (
+        s.stage === 'assigned' &&
+        s.vehicleId === action.vehicleId &&
+        s.driverId === action.driverId
+      )
+        return s
       const error = assignmentIssue(s, all, action.vehicleId, action.driverId, resources)
       if (error) throw new Error(error)
       return update(
@@ -123,6 +141,7 @@ export function applyServiceAction(
       )
     }
     case 'publish': {
+      if (s.stage === 'published') return s
       if (s.stage !== 'assigned' || !s.vehicleId || !s.driverId)
         throw new Error('Asigna un vehículo y un conductor antes de publicar.')
       const error = assignmentIssue(s, all, s.vehicleId, s.driverId, resources)
@@ -147,6 +166,7 @@ export function applyServiceAction(
       const customer = action.customer.trim()
       const message = action.message.trim()
       if (!customer || !message) throw new Error('Indica el cliente y el mensaje.')
+      if (s.customer === customer && s.channel === action.channel && s.message === message) return s
       return update(
         s,
         { customer, channel: action.channel, message },

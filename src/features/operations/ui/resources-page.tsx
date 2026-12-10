@@ -3,50 +3,65 @@ import {
   Card,
   CardContent,
   FormDialog,
+  IconButton,
+  SearchField,
   SegmentedControl,
   SegmentedControlItem,
   TextField,
   toast,
 } from '@doscientos/ui'
 import { BusFront, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import type { ResourceAction } from '../application/resource-actions'
+import { simulateLatency } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
-import { simulateLatency } from '../infrastructure/latency'
+import {
+  queryResources,
+  resourceOrders,
+  type ResourceKind,
+  type ResourcesSearch,
+} from '../domain/list-query'
+import { ListPagination, nextOrder, SortControl, SortField } from './operation-list-controls'
 import { EmptyBlock, WorkspacePage } from './operation-primitives'
 
-type Kind = 'drivers' | 'vehicles'
 type Editing =
-  | { kind: Kind; mode: 'edit'; id: string }
-  | { kind: Kind; mode: 'new' }
-  | { kind: Kind; mode: 'delete'; id: string }
+  | { kind: ResourceKind; mode: 'edit'; id: string }
+  | { kind: ResourceKind; mode: 'new' }
+  | { kind: ResourceKind; mode: 'delete'; id: string }
   | null
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? '')
 
-export function ResourcesPage() {
+export function ResourcesPage({
+  search,
+  onSearch,
+}: {
+  search: ResourcesSearch
+  onSearch: (patch: Partial<ResourcesSearch>) => void
+}) {
   const { workspace, manageResources } = useWorkspace()
   const { drivers, vehicles } = workspace.resources
-  const [kind, setKind] = useState<Kind>('drivers')
+  const kind = search.tab ?? 'drivers'
   const [editing, setEditing] = useState<Editing>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const rows = kind === 'drivers' ? drivers : vehicles
-  const target = editing && 'id' in editing ? rows.find((row) => row.id === editing.id) : undefined
-  const usage = (id: string) =>
-    workspace.services.filter(
-      (s) =>
-        ['assigned', 'published'].includes(s.stage) &&
-        (kind === 'drivers' ? s.driverId === id : s.vehicleId === id),
-    ).length
+  const saveInFlight = useRef(false)
+  const result = queryResources(workspace, kind, search)
+  const { rows, counts } = result
+  const target =
+    editing && 'id' in editing
+      ? workspace.resources[editing.kind].find((row) => row.id === editing.id)
+      : undefined
+  const order = (id: 'nombre' | 'asignaciones') => onSearch(nextOrder(search, id))
 
   function close() {
     setEditing(null)
     setError('')
   }
   async function run(action: ResourceAction, message: string) {
-    if (saving) return
+    if (saveInFlight.current) return
+    saveInFlight.current = true
     setSaving(true)
     setError('')
     try {
@@ -57,6 +72,7 @@ export function ResourcesPage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo guardar.')
     } finally {
+      saveInFlight.current = false
       setSaving(false)
     }
   }
@@ -91,77 +107,110 @@ export function ResourcesPage() {
       <SegmentedControl
         aria-label="Tipo de recurso"
         value={kind}
-        onChange={(v) => setKind(v as Kind)}
+        onChange={(v) => {
+          if (v !== 'drivers' && v !== 'vehicles') return
+          if (v !== kind) close()
+          onSearch({ tab: v, pagina: undefined })
+        }}
         className="grid w-full grid-cols-2 gap-0.5 sm:w-fit [&>*]:justify-center [&>*]:px-4"
       >
         <SegmentedControlItem value="drivers">Conductores · {drivers.length}</SegmentedControlItem>
         <SegmentedControlItem value="vehicles">Vehículos · {vehicles.length}</SegmentedControlItem>
       </SegmentedControl>
-      {kind === 'drivers' ? (
-        <p className="text-muted-foreground max-w-2xl text-xs">
-          Cada conductor puede entrar con su propia cuenta desde «Elige tu cuenta» y solo ve sus
-          servicios y gastos.
-        </p>
-      ) : null}
+      <div className="flex flex-wrap items-end gap-2">
+        <SearchField
+          aria-label="Buscar recursos"
+          placeholder={kind === 'drivers' ? 'Nombre del conductor' : 'Nombre o matrícula'}
+          className="w-full sm:w-56"
+          value={search.q ?? ''}
+          onChange={(q) => onSearch({ q: q || undefined, pagina: undefined })}
+        />
+        <SortField
+          className="sm:hidden"
+          state={search}
+          options={resourceOrders}
+          defaultLabel="Nombre ↑"
+          onChange={onSearch}
+        />
+      </div>
       {rows.length ? (
         <Card
           variant="flat"
-          className="border-border bg-background max-w-3xl gap-0 rounded-xl border py-0"
+          className="border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
         >
           <CardContent className="p-0">
+            <div className="border-border bg-muted/40 text-muted-foreground hidden grid-cols-[minmax(0,1fr)_8rem_6rem] items-center gap-2 border-b px-3 text-xs sm:grid">
+              <SortControl id="nombre" label="Nombre" state={search} onOrder={order} />
+              <SortControl id="asignaciones" label="Servicios" state={search} onOrder={order} />
+              <span className="text-right">Acciones</span>
+            </div>
             <ul
               className="divide-border divide-y"
               aria-label={kind === 'drivers' ? 'Conductores' : 'Vehículos'}
             >
-              {rows.map((row) => (
-                <li
-                  key={row.id}
-                  className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="bg-accent text-accent-foreground grid size-9 shrink-0 place-items-center rounded-lg">
-                      <Icon size={17} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold">{row.name}</p>
-                      <p className="text-muted-foreground text-xs tabular-nums">
-                        {'seats' in row ? row.seats + ' plazas · ' + row.plate : 'Conductor'}
-                      </p>
-                    </div>
-                  </div>
-                  <p
-                    className={
-                      'ml-auto text-xs tabular-nums ' +
-                      (usage(row.id) ? 'font-semibold' : 'text-muted-foreground')
-                    }
+              {rows.map((row) => {
+                const count = counts.get(row.id) ?? 0
+                return (
+                  <li
+                    key={row.id}
+                    className="hover:bg-muted/30 grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 px-3 py-1 sm:grid-cols-[minmax(0,1fr)_8rem_6rem]"
                   >
-                    {usage(row.id)} {usage(row.id) === 1 ? 'servicio' : 'servicios'}
-                  </p>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      aria-label={'Editar ' + row.name}
-                      onPress={() => setEditing({ kind, mode: 'edit', id: row.id })}
-                    >
-                      <Pencil size={14} aria-hidden="true" /> Editar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label={'Eliminar ' + row.name}
-                      onPress={() => setEditing({ kind, mode: 'delete', id: row.id })}
-                    >
-                      <Trash2 size={14} aria-hidden="true" /> Eliminar
-                    </Button>
-                  </div>
-                </li>
-              ))}
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-md">
+                        <Icon size={16} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold" title={row.name}>
+                          {row.name}
+                        </p>
+                        {'seats' in row ? (
+                          <p className="text-muted-foreground text-xs tabular-nums">
+                            {row.seats} plazas{row.plate ? ' · ' + row.plate : ''}
+                          </p>
+                        ) : null}
+                        <p className="text-muted-foreground text-xs tabular-nums sm:hidden">
+                          {count} {count === 1 ? 'servicio' : 'servicios'}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-muted-foreground hidden text-xs tabular-nums sm:block">
+                      {count} {count === 1 ? 'servicio' : 'servicios'}
+                    </p>
+                    <div className="flex justify-end gap-1">
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        className="!size-10 !min-w-0 !p-0"
+                        label={'Editar ' + row.name}
+                        onPress={() => setEditing({ kind, mode: 'edit', id: row.id })}
+                      >
+                        <Pencil size={15} aria-hidden="true" />
+                      </IconButton>
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        className="!size-10 !min-w-0 !p-0"
+                        label={'Eliminar ' + row.name}
+                        onPress={() => setEditing({ kind, mode: 'delete', id: row.id })}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </IconButton>
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
+            <ListPagination {...result} onPage={(pagina) => onSearch({ pagina })} />
           </CardContent>
         </Card>
       ) : (
-        <EmptyBlock title={'Aún no hay ' + (kind === 'drivers' ? 'conductores' : 'vehículos')} />
+        <EmptyBlock
+          title={
+            search.q?.trim()
+              ? 'No hay resultados para la búsqueda'
+              : 'Aún no hay ' + (kind === 'drivers' ? 'conductores' : 'vehículos')
+          }
+        />
       )}
       <FormDialog
         open={editing?.mode === 'new' || editing?.mode === 'edit'}

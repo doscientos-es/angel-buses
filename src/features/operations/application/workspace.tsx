@@ -81,7 +81,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const old = ws.services.find((row) => row.reference === reference)
     if (!old) throw new Error('No se encontró el servicio.')
     const next = applyServiceAction(old, action, ws.services, demoNow(ws), ws.resources)
-    commit({ ...ws, services: ws.services.map((row) => (row === old ? next : row)) })
+    if (next !== old)
+      commit({ ...ws, services: ws.services.map((row) => (row === old ? next : row)) })
   }
   function remove(reference: string) {
     if (!canChange(account, 'remove')) throw new Error('Tu cuenta no puede eliminar solicitudes.')
