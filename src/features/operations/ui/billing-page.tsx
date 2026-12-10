@@ -176,7 +176,7 @@ function Review({
   onDocument: (id: string) => void
 }) {
   const [dialog, setDialog] = useState(false)
-  const { run, error } = useServiceAction(service.reference)
+  const { run, error, pending } = useServiceAction(service.reference)
   const options = invoiceOptions(service)
   const [kind, setKind] = useState<InvoiceKind>(options[0]?.kind ?? 'single')
   const invoice =
@@ -261,11 +261,15 @@ function Review({
         title="Preparar factura"
         cancelLabel="Cancelar"
         submitLabel="Generar documento"
+        isPending={pending}
+        pendingLabel="Generando…"
         onSubmit={() => {
-          if (run({ kind: 'invoice', invoiceKind: kind })) {
+          const nextId = service.reference + '-F' + (service.invoices.length + 1)
+          void run({ kind: 'invoice', invoiceKind: kind }).then((saved) => {
+            if (!saved) return
             setDialog(false)
-            onDocument(service.reference + '-F' + (service.invoices.length + 1))
-          }
+            onDocument(nextId)
+          })
         }}
       >
         <fieldset className="grid gap-2">
