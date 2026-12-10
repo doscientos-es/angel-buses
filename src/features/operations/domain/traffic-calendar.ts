@@ -23,6 +23,16 @@ const madrid = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid', dat
 export function calendarToday() {
   return madrid.format(new Date())
 }
+const madridTime = new Intl.DateTimeFormat('es-ES', {
+  timeZone: 'Europe/Madrid',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+/** Minutos transcurridos hoy (hora de Madrid), para la línea de «ahora». */
+export function calendarNowMinutes() {
+  return minuteOfDay(madridTime.format(new Date()))
+}
 export function parseCalendarDate(value: unknown): string | undefined {
   if (typeof value !== 'string' || !/^(?:19|20)\d{2}-\d{2}-\d{2}$/u.test(value)) return
   const date = utc(value)

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { stageLabels, type Service } from '../domain/operations'
 import {
   calendarDates,
+  calendarNowMinutes,
   calendarToday,
   displayHour,
   labeledDay,
@@ -74,10 +75,11 @@ export function TrafficCalendarNavigation({ view, date, onDate, onView }: Calend
   )
 }
 
+/** Mismos colores que las etiquetas de estado: publicado verde, asignado índigo, por asignar ámbar. */
 function eventTone(stage: Service['stage']) {
-  if (stage === 'published') return 'border-[var(--success)]/60 bg-[var(--success)]/10'
-  if (stage === 'assigned') return 'border-primary/60 bg-primary/10'
-  return 'border-[var(--warning)]/70 bg-[var(--warning)]/10'
+  if (stage === 'published') return 'border-l-[#2e8b66] bg-[#e6f4ee] text-[#1e654b]'
+  if (stage === 'assigned') return 'border-l-[#505bb0] bg-[#eceefb] text-[#2b3380]'
+  return 'border-l-[#e0a43a] bg-[#fff4da] text-[#6b4408]'
 }
 function groupDays(rows: Service[]) {
   const groups = new Map<string, Service[]>()
@@ -271,8 +273,9 @@ function TimelineGrid({
   const { start, end } = visibleTrafficHours(rows)
   const hours = Array.from({ length: (end - start) / 60 }, (_, index) => start + index * 60)
   const offset = (minute: number) => ((minute - start) / 60) * hourHeight
-  const grid = 'grid-cols-[3.3rem_minmax(0,1fr)]'
-  const columns = days.length === 1 ? 'grid-cols-1' : 'min-w-[39rem] grid-cols-7'
+  const nowMinute = calendarNowMinutes()
+  const grid = 'grid-cols-[3.25rem_minmax(0,1fr)]'
+  const columns = days.length === 1 ? 'grid-cols-1' : 'min-w-[46rem] grid-cols-7'
   return (
     <>
       <div
@@ -281,84 +284,127 @@ function TimelineGrid({
         aria-label="Calendario por horas"
       >
         <div className="min-w-max">
-          <div className={'border-border bg-muted/40 grid border-b ' + grid}>
-            <span className="text-muted-foreground py-2 text-center text-[10px]">Hora</span>
+          <div className={'border-border bg-background sticky top-0 z-20 grid border-b ' + grid}>
+            <span
+              aria-hidden="true"
+              className="border-border bg-background sticky left-0 z-10 border-r"
+            />
             <div className={'divide-border grid divide-x ' + columns}>
               {days.map((day) => (
                 <div
                   key={day}
                   aria-label={labeledDay(day)}
                   aria-current={day === today ? 'date' : undefined}
-                  className={
-                    'px-1.5 py-2 text-center text-xs font-semibold first-letter:uppercase ' +
-                    (day === date ? 'text-primary' : 'text-muted-foreground')
-                  }
+                  className="flex flex-col items-center gap-0.5 py-2"
                 >
-                  {shortWeekday(day)} {Number(day.slice(-2))}
+                  <span className="text-muted-foreground text-[10px] font-semibold tracking-wide uppercase">
+                    {shortWeekday(day)}
+                  </span>
+                  <span
+                    className={
+                      'grid size-7 place-items-center rounded-full text-sm font-semibold tabular-nums ' +
+                      (day === today
+                        ? 'bg-primary text-primary-foreground'
+                        : day === date
+                          ? 'bg-accent text-accent-foreground'
+                          : 'text-foreground')
+                    }
+                  >
+                    {Number(day.slice(-2))}
+                  </span>
                 </div>
               ))}
             </div>
           </div>
-          <div className={'grid ' + grid}>
-            <div className="text-muted-foreground border-border bg-background sticky left-0 z-10 border-r">
+          <div className={'grid pt-2 ' + grid}>
+            <div className="border-border bg-background sticky left-0 z-10 border-r">
               {hours.map((hour) => (
-                <div
-                  key={hour}
-                  className="border-border border-b px-1 pt-1 text-center text-[10px] tabular-nums"
-                  style={{ height: hourHeight }}
-                >
-                  {displayHour(hour)}
+                <div key={hour} className="relative" style={{ height: hourHeight }}>
+                  <span className="text-muted-foreground absolute -top-2 right-2 text-[10px] tabular-nums">
+                    {displayHour(hour)}
+                  </span>
                 </div>
               ))}
             </div>
-            <div className={'divide-border grid divide-x ' + columns}>
-              {days.map((day) => (
-                <div
-                  key={day}
-                  className={'relative min-w-0 ' + (day === date ? 'bg-primary/3' : '')}
-                  aria-label={labeledDay(day)}
-                >
-                  {hours.map((hour) => (
-                    <div
-                      key={hour}
-                      className="border-border/70 border-b"
-                      aria-hidden="true"
-                      style={{ height: hourHeight }}
-                    />
-                  ))}
-                  {placeTrafficEvents(groups.get(day) ?? []).map(
-                    ({ service, start, end, lane, lanes }) => (
+            <div className={'divide-border/70 grid divide-x ' + columns}>
+              {days.map((day) => {
+                const weekend = [0, 6].includes(new Date(day + 'T00:00:00Z').getUTCDay())
+                const showNow = day === today && nowMinute >= start && nowMinute <= end
+                return (
+                  <div
+                    key={day}
+                    className={
+                      'relative min-w-0 ' +
+                      (day === today ? 'bg-primary/[0.04]' : weekend ? 'bg-muted/40' : '')
+                    }
+                    aria-label={labeledDay(day)}
+                  >
+                    {hours.map((hour) => (
                       <div
-                        key={service.reference}
-                        className="absolute min-w-0 px-0.5 pt-0.5"
-                        style={{
-                          top: offset(start),
-                          height: offset(end) - offset(start),
-                          left: (lane * 100) / lanes + '%',
-                          width: 100 / lanes + '%',
-                        }}
+                        key={hour}
+                        className="border-border/60 relative border-t"
+                        aria-hidden="true"
+                        style={{ height: hourHeight }}
                       >
-                        {event(
-                          service,
-                          'focus-visible:ring-ring block h-full min-w-0 overflow-hidden rounded border-l-2 px-1.5 py-0.5 text-[11px] leading-4 hover:opacity-80 focus-visible:ring-2 ' +
-                            eventTone(service.stage),
-                          <>
-                            <span className="block truncate tabular-nums">
-                              {service.trip.departure}–{service.trip.arrival}
-                            </span>
-                            <span className="block truncate font-bold">{service.customer}</span>
-                            {days.length === 1 && end - start >= 75 ? (
-                              <span className="text-muted-foreground block truncate">
-                                <RouteLabel trip={service.trip} />
-                              </span>
-                            ) : null}
-                          </>,
-                        )}
+                        <span className="border-border/40 absolute inset-x-0 top-1/2 border-t border-dashed" />
                       </div>
-                    ),
-                  )}
-                </div>
-              ))}
+                    ))}
+                    {showNow ? (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-[#d2455a]"
+                        style={{ top: offset(nowMinute) }}
+                      >
+                        <span className="absolute -top-[5px] -left-1 size-2 rounded-full bg-[#d2455a]" />
+                      </span>
+                    ) : null}
+                    {placeTrafficEvents(groups.get(day) ?? []).map(
+                      ({ service, start, end, lane, lanes }) => {
+                        const tall = end - start >= 90
+                        const narrow = lanes > 1 && days.length > 1
+                        return (
+                          <div
+                            key={service.reference}
+                            className="absolute min-w-0 p-px"
+                            style={{
+                              top: offset(start),
+                              height: offset(end) - offset(start),
+                              left: (lane * 100) / lanes + '%',
+                              width: 100 / lanes + '%',
+                            }}
+                          >
+                            {event(
+                              service,
+                              'focus-visible:ring-ring block h-full min-w-0 overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-[11px] leading-[14px] shadow-sm ring-1 ring-black/5 transition hover:shadow-md focus-visible:ring-2 ' +
+                                eventTone(service.stage),
+                              <>
+                                <span
+                                  className={
+                                    'block font-bold wrap-anywhere ' +
+                                    (narrow ? 'line-clamp-3' : 'line-clamp-2')
+                                  }
+                                >
+                                  {service.customer}
+                                </span>
+                                {!narrow ? (
+                                  <span className="block tabular-nums opacity-80">
+                                    {service.trip.departure}–{service.trip.arrival}
+                                  </span>
+                                ) : null}
+                                {tall && !narrow ? (
+                                  <span className="block truncate opacity-70">
+                                    <RouteLabel trip={service.trip} />
+                                  </span>
+                                ) : null}
+                              </>,
+                            )}
+                          </div>
+                        )
+                      },
+                    )}
+                  </div>
+                )
+              })}
             </div>
           </div>
         </div>
