@@ -9,15 +9,15 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConductorRouteImport } from './routes/conductor'
 import { Route as FacturacionRouteImport } from './routes/facturacion'
+import { Route as FacturacionRefRouteImport } from './routes/facturacion.$ref'
 import { Route as GastosRouteImport } from './routes/gastos'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RecursosRouteImport } from './routes/recursos'
-import { Route as TraficoRouteImport } from './routes/trafico'
-import { Route as FacturacionRefRouteImport } from './routes/facturacion.$ref'
 import { Route as SolicitudesRefRouteImport } from './routes/solicitudes.$ref'
+import { Route as TraficoRouteImport } from './routes/trafico'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -222,9 +222,7 @@ const FacturacionRouteChildren: FacturacionRouteChildren = {
   FacturacionRefRoute: FacturacionRefRoute,
 }
 
-const FacturacionRouteWithChildren = FacturacionRoute._addFileChildren(
-  FacturacionRouteChildren,
-)
+const FacturacionRouteWithChildren = FacturacionRoute._addFileChildren(FacturacionRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -240,8 +238,9 @@ export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
-import type { getRouter } from './router.tsx'
 import type { createStart } from '@tanstack/react-start'
+
+import type { getRouter } from './router.tsx'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true

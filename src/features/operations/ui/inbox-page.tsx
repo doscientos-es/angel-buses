@@ -15,6 +15,7 @@ import { useState, type FormEvent } from 'react'
 
 import { useWorkspace } from '../application/workspace'
 import { isBooked, money, shortDate, type Channel, type Service } from '../domain/operations'
+import { simulateLatency } from '../infrastructure/latency'
 import { EmptyBlock, RouteLabel, StatusBadge, WorkspacePage } from './operation-primitives'
 import { RequestDetail } from './request-detail'
 
@@ -69,20 +70,27 @@ export function InboxPage({
   const [dialog, setDialog] = useState(false)
   const [channel, setChannel] = useState<Channel>('Correo')
   const [formError, setFormError] = useState('')
+  const [creating, setCreating] = useState(false)
   const visible = workspace.services.filter((row) => matches(row, search))
   const count = workspace.services.filter((row) => row.stage === 'new').length
 
-  function create(event: FormEvent<HTMLFormElement>) {
+  async function create(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget)
+    if (creating) return
+    setCreating(true)
+    setFormError('')
     try {
       const customer = data.get('customer'),
         message = data.get('message')
       if (typeof customer !== 'string' || typeof message !== 'string') return
+      await simulateLatency('server')
       const ref = add(customer, channel, message)
       setDialog(false)
       void navigate({ to: '/solicitudes/$ref', params: { ref } })
     } catch (cause) {
       setFormError(cause instanceof Error ? cause.message : 'No se pudo añadir la solicitud.')
+    } finally {
+      setCreating(false)
     }
   }
 
@@ -258,8 +266,10 @@ export function InboxPage({
         onOpenChange={setDialog}
         title="Nueva solicitud"
         submitLabel="Añadir a la bandeja"
+        pendingLabel="Añadiendo…"
+        isPending={creating}
         cancelLabel="Cancelar"
-        onSubmit={create}
+        onSubmit={(event) => void create(event)}
       >
         <TextField
           name="customer"
