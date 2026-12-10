@@ -83,7 +83,7 @@ function InvoiceTable({ services }: { services: Service[] }) {
                       <Link
                         to="/facturacion/$ref"
                         params={{ ref: r.reference }}
-                        search={{ doc: r.id }}
+                        search={{ doc: r.id, q: undefined, fecha: undefined }}
                         className="text-primary"
                       >
                         {r.id}
