@@ -3,9 +3,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { ArrowRight, LogOut } from 'lucide-react'
 
 import { useDemoAuth } from '../application/demo-auth'
-import { accounts, initials, roles } from '../domain/accounts'
+import { accounts, driverAccount, initials, roles } from '../domain/accounts'
 
-export function LoginPage() {
+/** `drivers` son los conductores dados de alta en Recursos; cada uno tiene su cuenta. */
+export function LoginPage({ drivers }: { drivers: { id: string; name: string }[] }) {
   const { account, select } = useDemoAuth()
   const navigate = useNavigate()
   return (
@@ -23,7 +24,7 @@ export function LoginPage() {
       <h1 className="text-2xl font-bold tracking-tight sm:text-[30px]">Elige tu cuenta</h1>
       <p className="text-muted-foreground mt-2 text-sm">Entra en tu área de trabajo.</p>
       <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {[...accounts, ...workspace.resources.drivers.map(driverAccount)].map((entry) => (
+        {[...accounts, ...drivers.map(driverAccount)].map((entry) => (
           <li key={entry.id} className="min-w-0">
             <Card
               variant="flat"
