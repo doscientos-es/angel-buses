@@ -128,7 +128,63 @@ a[href]:focus-visible {
 .quote-print {
   display: none;
 }
+/* Factura en A4. En pantallas estrechas se reduce la hoja entera para que se vea completa. */
+.invoice-sheet {
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: 297mm;
+  padding: 18mm 16mm 14mm;
+}
+@media (max-width: 960px) {
+  .invoice-sheet {
+    zoom: 0.8;
+  }
+}
+@media (max-width: 760px) {
+  .invoice-sheet {
+    zoom: 0.62;
+  }
+}
+@media (max-width: 560px) {
+  .invoice-sheet {
+    zoom: 0.44;
+  }
+}
+@media (max-width: 400px) {
+  .invoice-sheet {
+    zoom: 0.38;
+  }
+}
 @media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  /* Al imprimir una factura solo sale la hoja, sin cabeceras ni márgenes de la app. */
+  body:has(.invoice-sheet) * {
+    visibility: hidden;
+  }
+  body:has(.invoice-sheet) .invoice-sheet,
+  body:has(.invoice-sheet) .invoice-sheet * {
+    visibility: visible;
+  }
+  body:has(.invoice-sheet) .invoice-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .invoice-scroll {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: none !important;
+  }
+  .invoice-sheet {
+    zoom: 1 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
   .quote-print {
     display: block;
   }

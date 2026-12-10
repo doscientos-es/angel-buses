@@ -74,7 +74,8 @@ export function buildInvoiceDocument(service: Service, invoice: DemoInvoice): In
     const earlier = service.invoices.find((row) => row.kind === 'deposit')
     if (earlier) notes.push('Descuenta el anticipo facturado en ' + earlier.id + '.')
   }
-  if (invoice.kind === 'deposit') notes.push('El saldo restante se facturará al finalizar el servicio.')
+  if (invoice.kind === 'deposit')
+    notes.push('El saldo restante se facturará al finalizar el servicio.')
   return {
     number: invoice.id,
     kindLabel: invoiceLabels[invoice.kind],

@@ -18,58 +18,36 @@ import {
 } from '../domain/operations'
 import { BillingList } from './billing-list'
 import { downloadInvoiceCsv } from './invoice-csv'
+import { InvoicePaper } from './invoice-paper'
 import { EmptyBlock, RouteLabel, WorkspacePage } from './operation-primitives'
 
 function Document({ service, invoice }: { service: Service; invoice: DemoInvoice }) {
   return (
-    <article className="demo-paper border-border bg-background mt-4 grid w-full gap-6 rounded-xl border p-5 sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold">{invoiceLabels[invoice.kind]}</h2>
-          <p className="text-muted-foreground mt-1 text-sm">{invoice.id}</p>
+    <section aria-label={'Documento ' + invoice.id}>
+      <div className="no-print mt-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">
+          {invoiceLabels[invoice.kind]} · {invoice.id}
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onPress={() => window.print()}>
+            <Printer aria-hidden="true" size={15} /> Imprimir / guardar PDF
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onPress={() =>
+              downloadInvoiceCsv(
+                invoiceRows([{ ...service, invoices: [invoice] }]),
+                invoice.id + '.csv',
+              )
+            }
+          >
+            <ArrowDownToLine aria-hidden="true" size={15} /> Descargar CSV contable
+          </Button>
         </div>
-        <Badge variant="outline">Sin validez fiscal</Badge>
       </div>
-      <dl className="bg-muted/60 grid gap-3 rounded-lg p-4 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-muted-foreground text-xs">Cliente</dt>
-          <dd className="mt-1 font-semibold">{service.customer}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground text-xs">Servicio</dt>
-          <dd className="mt-1 font-semibold">
-            {service.reference} · {shortDate(service.trip.date)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground text-xs">Trayecto</dt>
-          <dd className="mt-1 font-semibold">
-            <RouteLabel trip={service.trip} />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground text-xs">Importe</dt>
-          <dd className="mt-1 text-lg font-bold tabular-nums">{money(invoice.cents)}</dd>
-        </div>
-      </dl>
-      <div className="no-print flex flex-wrap gap-2">
-        <Button size="sm" onPress={() => window.print()}>
-          <Printer aria-hidden="true" size={15} /> Imprimir / guardar PDF
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onPress={() =>
-            downloadInvoiceCsv(
-              invoiceRows([{ ...service, invoices: [invoice] }]),
-              invoice.id + '.csv',
-            )
-          }
-        >
-          <ArrowDownToLine aria-hidden="true" size={15} /> Descargar CSV contable
-        </Button>
-      </div>
-    </article>
+      <InvoicePaper service={service} invoice={invoice} />
+    </section>
   )
 }
 
