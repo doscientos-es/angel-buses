@@ -13,6 +13,7 @@ import { useState, type FormEvent } from 'react'
 
 import type { ResourceAction } from '../application/resource-actions'
 import { useWorkspace } from '../application/workspace'
+import { simulateLatency } from '../infrastructure/latency'
 import { EmptyBlock, WorkspacePage } from './operation-primitives'
 
 type Kind = 'drivers' | 'vehicles'
@@ -30,6 +31,7 @@ export function ResourcesPage() {
   const [kind, setKind] = useState<Kind>('drivers')
   const [editing, setEditing] = useState<Editing>(null)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const rows = kind === 'drivers' ? drivers : vehicles
   const target = editing && 'id' in editing ? rows.find((row) => row.id === editing.id) : undefined
   const usage = (id: string) =>
@@ -43,13 +45,19 @@ export function ResourcesPage() {
     setEditing(null)
     setError('')
   }
-  function run(action: ResourceAction, message: string) {
+  async function run(action: ResourceAction, message: string) {
+    if (saving) return
+    setSaving(true)
+    setError('')
     try {
+      await simulateLatency('server')
       manageResources(action)
       toast({ title: message, variant: 'success' })
       close()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo guardar.')
+    } finally {
+      setSaving(false)
     }
   }
   function save(event: FormEvent<HTMLFormElement>) {
