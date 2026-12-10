@@ -1,21 +1,25 @@
 import { Button, TextField } from '@doscientos/ui'
 import { Sparkles } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import { defaultQuote, localAssistant } from '../application/service-hooks'
 import { money, type Service, type Trip } from '../domain/operations'
+import { hasSameQuote } from '../domain/quote'
 
 export function TripEditor({
   service,
   onSave,
 }: {
   service: Service
-  onSave: (trip: Trip, cents: number) => void
+  onSave: (trip: Trip, cents: number) => boolean
 }) {
   const [trip, setTrip] = useState<Trip>(service.trip)
   const [amount, setAmount] = useState(service.quoteCents ? String(service.quoteCents / 100) : '')
   const [show, setShow] = useState(service.stage === 'draft' || Boolean(service.trip.origin))
   const [assisted, setAssisted] = useState(false)
+  const submitted = useRef(false)
+  const cents = Math.round(Number(amount.replace(',', '.')) * 100)
+  const canSave = !hasSameQuote(service, trip, cents)
   const estimate = defaultQuote(trip)
   const field = (key: keyof Trip, value: string | number) =>
     setTrip((previous) => ({ ...previous, [key]: value }))
@@ -29,7 +33,9 @@ export function TripEditor({
   }
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    onSave(trip, Math.round(Number(amount.replace(',', '.')) * 100))
+    if (submitted.current || !canSave) return
+    submitted.current = true
+    if (!onSave(trip, cents)) submitted.current = false
   }
   return (
     <section className="border-border border-t px-4 py-4 sm:px-5" aria-labelledby="quote-review">
@@ -156,9 +162,12 @@ export function TripEditor({
                 </Button>
               ) : null}
             </div>
-            <Button type="submit" size="sm">
-              Guardar presupuesto
-            </Button>
+            <div className="flex items-center gap-2">
+              {!canSave ? <span className="text-muted-foreground text-xs">Sin cambios</span> : null}
+              <Button type="submit" size="sm" isDisabled={!canSave}>
+                Guardar presupuesto
+              </Button>
+            </div>
           </div>
         </form>
       ) : null}
