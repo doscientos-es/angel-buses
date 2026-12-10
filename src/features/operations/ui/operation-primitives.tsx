@@ -7,19 +7,21 @@ import { stageLabels, type Stage, type Trip } from '../domain/operations'
 export function WorkspacePage({
   title,
   actions,
+  detail = false,
   children,
 }: {
   title: string
   actions?: ReactNode
+  detail?: boolean
   children: ReactNode
 }) {
   return (
-    <PageStack className="gap-4">
+    <PageStack className={'gap-3 '+(detail?'workspace-detail':'')}>
       <div className="no-print">
         <PageHeader
           heading={title}
           actions={actions}
-          className="gap-y-2 py-1.5 [&_[data-slot=page-header-title]]:text-xl md:[&_[data-slot=page-header-title]]:text-2xl"
+          className="gap-y-1 py-0 [&_[data-slot=page-header-title]]:text-xl [&_[data-slot=page-header-title]]:font-bold"
         />
       </div>
       {children}
@@ -37,7 +39,8 @@ export function StatusBadge({ stage }: { stage: Stage }) {
           ? 'bg-[#e6f4ee] text-[#1e654b] border-[#c6e8d8]'
           : 'bg-accent text-accent-foreground border-transparent'
   return (
-    <Badge variant="outline" className={'text-[11px] leading-5 ' + style}>
+    <Badge variant="outline" className={'min-h-5 gap-1 px-1.5 py-0 text-[11px] leading-4 ' + style}>
+      <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
       {stageLabels[stage]}
     </Badge>
   )
@@ -55,7 +58,7 @@ export function RouteLabel({ trip }: { trip: Trip }) {
 
 export function EmptyBlock({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="border-border bg-background grid min-h-40 place-content-center justify-items-center gap-2 rounded-xl border border-dashed p-6 text-center">
+    <div className="border-border bg-background grid min-h-28 place-content-center justify-items-center gap-1.5 rounded-lg border border-dashed p-4 text-center">
       <span className="bg-muted text-muted-foreground grid size-9 place-items-center rounded-lg">
         <BusFront aria-hidden="true" size={19} />
       </span>

@@ -243,7 +243,7 @@ export function TrafficPage({
   })
   return (
     <WorkspacePage title="Tráfico">
-      <nav className="flex flex-wrap items-center gap-2" aria-label="Fecha de planificación">
+      <nav className="flex max-w-full items-center gap-1 overflow-x-auto" aria-label="Fecha de planificación">
         <CalendarDays size={17} aria-hidden="true" className="text-muted-foreground" />
         {dates.map((day) => (
           <Link
@@ -251,7 +251,7 @@ export function TrafficPage({
             to="/trafico"
             search={{ fecha: day, q: query, estado: stage }}
             className={
-              'min-h-8 rounded-md px-2.5 py-1.5 text-xs font-semibold ' +
+              'min-h-8 shrink-0 rounded-md px-2 py-1.5 text-xs font-semibold ' +
               (day === selection
                 ? 'bg-accent text-accent-foreground'
                 : 'bg-background text-muted-foreground hover:bg-muted')
@@ -261,11 +261,11 @@ export function TrafficPage({
           </Link>
         ))}
       </nav>
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print flex flex-wrap items-end gap-2">
         <SelectField
           label="Estado"
           aria-label="Filtrar tráfico por estado"
-          className="w-full sm:w-56"
+          className="min-w-0 sm:w-44"
           items={[
             { id: 'all', label: 'Todos los estados' },
             { id: 'pending', label: 'Pendiente de asignar' },
@@ -285,7 +285,7 @@ export function TrafficPage({
         <SearchField
           aria-label="Buscar servicios de tráfico"
           placeholder="Cliente, referencia o trayecto"
-          className="w-full min-w-0 sm:w-80"
+          className="w-full min-w-0 sm:w-56"
           value={query ?? ''}
           onChange={(q) => onSearch({ q: q || undefined, ref: undefined })}
         />
@@ -305,7 +305,7 @@ export function TrafficPage({
                   <Link
                     to="/trafico"
                     search={{ ref: row.reference, fecha: selection, q: query, estado: stage }}
-                    className="list-link hover:bg-muted/50 grid w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 text-left sm:grid-cols-[76px_minmax(0,1fr)_auto]"
+                    className="list-link hover:bg-muted/50 grid w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-left sm:grid-cols-[68px_minmax(0,1fr)_auto]"
                   >
                     <span className="text-muted-foreground flex items-center gap-2 text-sm font-semibold tabular-nums">
                       <Clock3 size={15} aria-hidden="true" />
@@ -338,11 +338,7 @@ export function TrafficPage({
       <Dialog
         open={!!focus}
         onOpenChange={(open) => {
-          if (!open) {
-            const params = new URLSearchParams(window.location.search)
-            params.delete('ref')
-            window.history.replaceState(null, '', '/trafico?' + params.toString())
-          }
+          if (!open) onSearch({ ref: undefined })
         }}
         title={focus ? `${focus.customer} · ${focus.reference}` : 'Servicio'}
         description={

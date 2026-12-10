@@ -68,25 +68,25 @@ export function AdminExpenses() {
         serviceRefs={[...new Set(expenses.map((e) => e.serviceRef))].sort()}
         onChange={setFilters}
       />
-      <dl className="grid grid-cols-3 gap-3">
+      <dl className="border-border bg-background grid grid-cols-3 divide-x divide-border overflow-hidden rounded-lg border">
         {[
           ['Aprobado', money(totals.approvedCents)],
           ['Pendiente de validar', money(totals.pendingCents)],
           ['Gastos', String(visible.length)],
         ].map(([label, value]) => (
-          <div key={label} className="border-border bg-background min-w-0 rounded-xl border p-3">
+          <div key={label} className="min-w-0 px-3 py-2">
             <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="mt-1 text-lg font-bold tabular-nums">{value}</dd>
+            <dd className="mt-0.5 text-base font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_16rem]">
         {loading ? (
           <Skeleton className="h-40 w-full" aria-label="Cargando gastos" />
         ) : visible.length ? (
           <Card
             variant="flat"
-            className="border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
+            className="border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
           >
             <CardContent className="p-0">
               <ul className="divide-border divide-y" aria-label="Gastos">
@@ -132,9 +132,9 @@ export function AdminExpenses() {
         )}
         <Card
           variant="flat"
-          className="border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
+          className="border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
         >
-          <CardContent className="grid gap-3 p-4">
+          <CardContent className="grid gap-2 p-3">
             <h2 className="text-sm font-semibold">Gastos acumulados</h2>
             <SegmentedControl
               aria-label="Agrupar por"

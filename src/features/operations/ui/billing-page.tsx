@@ -113,7 +113,7 @@ function Review({
     <>
       <Card
         variant="flat"
-        className="no-print border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
+        className="no-print border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
       >
         <CardContent className="grid gap-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -270,6 +270,7 @@ export function BillingPage({
     return (
       <WorkspacePage
         title="Facturación"
+        detail
         actions={
           <Link
             to="/facturacion"
@@ -295,10 +296,10 @@ export function BillingPage({
   }
   return (
     <WorkspacePage title="Facturación">
-      <div className="no-print flex flex-wrap items-end justify-between gap-3">
+      <div className="no-print flex flex-wrap items-end gap-2">
         <SelectField
           label="Fecha del servicio"
-          className="w-full sm:w-56"
+          className="w-full sm:w-44"
           items={[
             { id: '', label: 'Todas las fechas' },
             ...dates.map((day) => ({ id: day, label: shortDate(day) })),
@@ -316,7 +317,7 @@ export function BillingPage({
         <SearchField
           aria-label="Buscar en facturación"
           placeholder="Cliente, referencia o factura"
-          className="w-full min-w-0 sm:w-80"
+          className="w-full min-w-0 sm:w-56"
           value={query ?? ''}
           onChange={(q) => onSearch({ q: q || undefined, ref: undefined })}
         />
@@ -324,14 +325,17 @@ export function BillingPage({
       <div className="grid items-start gap-4">
         <Card
           variant="flat"
-          className="no-print border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
+          className="no-print border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
         >
           <CardContent className="p-0">
             <h2 className="border-border text-muted-foreground border-b px-4 py-2.5 text-xs font-semibold">
               Servicios publicados · {ready.length}
             </h2>
+            <div aria-hidden="true" className="billing-grid border-border bg-muted/40 text-muted-foreground hidden items-center gap-3 border-b px-3 py-1.5 text-[11px] font-semibold min-[1040px]:grid">
+              <span>Servicio</span><span>Trayecto</span><span>Estado</span><span className="text-right">Total</span><span />
+            </div>
             {ready.length ? (
-              <ul className="divide-border divide-y">
+              <ul className="divide-border divide-y" aria-label="Servicios publicados">
                 {ready.map((s) => (
                   <li key={s.reference}>
                     <Link
@@ -340,7 +344,7 @@ export function BillingPage({
                       search={{ ref: s.reference, doc, q: query, fecha: date }}
                       data-selected={s === selected}
                       aria-current={s === selected ? 'true' : undefined}
-                      className="list-link hover:bg-muted/50 flex min-w-0 items-center justify-between gap-2 px-4 py-3"
+                      className="billing-grid list-link hover:bg-muted/50 grid min-h-11 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-1.5"
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-[13px] font-bold">{s.customer}</span>
@@ -348,14 +352,10 @@ export function BillingPage({
                           {s.reference} · {shortDate(s.trip.date)}
                         </span>
                       </span>
-                      <span className="flex items-center gap-1 text-xs tabular-nums">
-                        {money(s.quoteCents ?? 0)}
-                        <ArrowRight
-                          size={14}
-                          aria-hidden="true"
-                          className="text-muted-foreground"
-                        />
-                      </span>
+                      <span className="text-muted-foreground hidden min-w-0 truncate text-xs min-[1040px]:block"><RouteLabel trip={s.trip} /></span>
+                      <span className="text-muted-foreground hidden text-xs min-[1040px]:block">{invoiceOptions(s).length ? 'Por facturar' : 'Facturado'}</span>
+                      <span className="text-right text-xs font-semibold tabular-nums">{money(s.quoteCents ?? 0)}</span>
+                      <ArrowRight size={14} aria-hidden="true" className="text-muted-foreground hidden min-[1040px]:block" />
                     </Link>
                   </li>
                 ))}

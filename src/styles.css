@@ -72,8 +72,8 @@ a[href]:focus-visible {
 }
 .workspace-content {
   width: 100%;
-  max-width: 1420px;
-  margin-inline: auto;
+  max-width: 72rem;
+  margin-inline: 0 auto;
 }
 .list-link[data-selected='true'] {
   background: #f1f2fc;
@@ -89,6 +89,8 @@ a[href]:focus-visible {
     display: flex;
     flex-direction: column;
     height: 100dvh;
+    width: 188px;
+    flex: 0 0 188px;
     overflow: hidden;
   }
   .torres-main {
@@ -98,6 +100,13 @@ a[href]:focus-visible {
   }
 }
 
+.torres-mobile-nav { padding-bottom: max(.375rem, env(safe-area-inset-bottom)); }
+.workspace-detail { max-width: 54rem; }
+.queue-toolbar { min-width: 0; }
+@media (min-width:1040px) {
+  .request-grid { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr) 7.5rem 8rem 5rem 1rem; }
+  .billing-grid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) 7.3rem 6rem 1rem; }
+}
 .timeline-rule {
   background: linear-gradient(to bottom, #e2e5f0 85%, transparent);
 }

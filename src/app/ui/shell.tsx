@@ -52,7 +52,7 @@ function Navigation({ mobile }: { mobile?: boolean }) {
     <nav
       aria-label="Módulos"
       className={
-        mobile ? 'flex min-w-0 items-center gap-1 overflow-x-auto px-3 pb-2' : 'grid gap-1'
+        mobile ? 'grid grid-flow-col auto-cols-fr gap-0.5 px-1.5' : 'grid gap-0.5'
       }
     >
       {sections
@@ -63,10 +63,10 @@ function Navigation({ mobile }: { mobile?: boolean }) {
             to={to}
             activeOptions={{ exact: to === '/', includeSearch: false }}
             activeProps={{ 'aria-current': 'page' }}
-            className="app-nav-link text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-9 shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold md:w-full md:px-3 md:text-[13px]"
+            className={mobile ? "app-nav-link text-muted-foreground flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded px-0.5 text-[10px] font-semibold" : "app-nav-link text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-8 items-center gap-2 rounded-md px-2.5 text-xs font-semibold"}
           >
             <Icon aria-hidden="true" className="app-nav-icon shrink-0" size={16} />
-            {name}
+            <span className="max-w-full truncate">{name}</span>
           </Link>
         ))}
     </nav>
@@ -89,13 +89,13 @@ export function Shell({ children }: { children: ReactNode }) {
         Saltar al contenido
       </a>
       <AppShellSidebar className="torres-sidebar no-print border-border bg-background hidden min-h-0 w-[208px] shrink-0 border-r md:flex">
-        <AppShellSidebarHeader className="shrink-0 px-4 pt-5 pb-4">
+        <AppShellSidebarHeader className="shrink-0 px-3.5 pt-4 pb-3">
           <Brand home={account.home} />
         </AppShellSidebarHeader>
         <AppShellSidebarContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5">
           <Navigation />
         </AppShellSidebarContent>
-        <AppShellSidebarFooter className="border-border shrink-0 border-t p-3">
+        <AppShellSidebarFooter className="border-border shrink-0 border-t p-2.5">
           <Link
             to="/login"
             aria-label="Cambiar cuenta"
@@ -118,20 +118,15 @@ export function Shell({ children }: { children: ReactNode }) {
               className="mt-1 justify-start"
               onPress={() => setResetOpen(true)}
             >
-              <RotateCcw aria-hidden="true" size={14} /> Restaurar datos de ejemplo
+              <RotateCcw aria-hidden="true" size={14} /> Restaurar datos
             </Button>
           ) : null}
         </AppShellSidebarFooter>
       </AppShellSidebar>
       <AppShellMain className="torres-main min-w-0 flex-1">
-        <header className="no-print border-border bg-background border-b">
-          <div className="flex min-h-[52px] items-center justify-between gap-2 px-4 sm:px-7">
-            <span className="text-muted-foreground hidden text-xs font-semibold md:block">
-              {roles[account.role]}
-            </span>
-            <div className="md:hidden">
-              <Brand home={account.home} />
-            </div>
+        <header className="no-print border-border bg-background border-b md:hidden">
+          <div className="flex min-h-11 items-center justify-between gap-2 px-3 sm:px-4">
+            <Brand home={account.home} />
             <div className="flex shrink-0 items-center gap-2">
               <Link
                 to="/login"
@@ -151,11 +146,9 @@ export function Shell({ children }: { children: ReactNode }) {
               ) : null}
             </div>
           </div>
-          <div className="md:hidden">
-            <Navigation mobile />
-          </div>
+ 
         </header>
-        <div id="main-demo" className="workspace-content px-4 pt-5 pb-9 sm:px-7 sm:pt-7">
+        <div id="main-demo" className="workspace-content px-3 pt-3 pb-20 md:px-5 md:pt-4 md:pb-7">
           {!persistent ? (
             <p role="status" className="text-muted-foreground mb-4 text-sm">
               Este navegador no guarda los cambios al cerrar.
@@ -164,6 +157,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {children}
         </div>
       </AppShellMain>
+      <div className="torres-mobile-nav no-print border-border bg-background fixed inset-x-0 bottom-0 z-30 border-t pt-1 md:hidden"><Navigation mobile /></div>
       <FormDialog
         open={resetOpen}
         onOpenChange={setResetOpen}

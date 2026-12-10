@@ -14,8 +14,8 @@ import { ArrowRight, Inbox, Mail, MessageCircle, Phone, Plus, Globe2 } from 'luc
 import { useState, type FormEvent } from 'react'
 
 import { useWorkspace } from '../application/workspace'
-import { isBooked, money, type Channel, type Service } from '../domain/operations'
-import { EmptyBlock, StatusBadge, WorkspacePage } from './operation-primitives'
+import { isBooked, money, shortDate, type Channel, type Service } from '../domain/operations'
+import { EmptyBlock, RouteLabel, StatusBadge, WorkspacePage } from './operation-primitives'
 import { RequestDetail } from './request-detail'
 
 const channels = [
@@ -90,6 +90,7 @@ export function InboxPage({
     return (
       <WorkspacePage
         title="Solicitud"
+        detail
         actions={
           <Link
             to="/"
@@ -125,7 +126,7 @@ export function InboxPage({
         </Button>
       }
     >
-      <div className="no-print grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center">
+      <div className="queue-toolbar no-print grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-center">
         <nav
           className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto pb-0.5"
           aria-label="Filtrar solicitudes"
@@ -137,7 +138,7 @@ export function InboxPage({
               search={{ q: search.q, estado: id }}
               aria-current={search.estado === id ? 'true' : undefined}
               className={
-                'flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold ' +
+                'flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold ' +
                 (search.estado === id
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:bg-muted')
@@ -160,72 +161,51 @@ export function InboxPage({
           onChange={(q) => onSearch({ ...search, ref: undefined, q: q || undefined })}
         />
       </div>
-      <div className="grid items-start gap-3 xl:grid-cols-[minmax(360px,0.9fr)_minmax(0,1.55fr)] print:block">
-        <Card
-          variant="flat"
-          className="no-print min-w-0 gap-0 rounded-lg border-0 bg-transparent py-0 shadow-none"
-        >
-          <CardContent className="p-0">
-            <div className="text-muted-foreground border-border flex items-center justify-between border-b px-3 py-2 text-xs">
-              <span className="flex items-center gap-1.5 font-semibold">
-                <Inbox size={14} aria-hidden="true" /> Bandeja
-              </span>
-              <span>{visible.length}</span>
+      <Card variant="flat" className="no-print border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0 shadow-none">
+        <CardContent className="p-0">
+          <div className="border-border text-muted-foreground flex min-h-8 items-center justify-between border-b px-3 text-xs">
+            <h2 className="flex items-center gap-1.5 font-semibold"><Inbox size={14} aria-hidden="true" /> Bandeja</h2>
+            <span className="tabular-nums">{visible.length} {visible.length === 1 ? 'solicitud' : 'solicitudes'}</span>
+          </div>
+          <div aria-hidden="true" className="request-grid border-border bg-muted/40 text-muted-foreground hidden items-center gap-3 border-b px-3 py-1.5 text-[11px] font-semibold min-[1040px]:grid">
+            <span>Cliente</span><span>Trayecto</span><span>Fecha</span><span>Estado</span><span className="text-right">Importe</span><span />
+          </div>
+          {visible.length ? (
+            <ul className="divide-border max-h-[calc(100dvh-180px)] divide-y overflow-auto overscroll-contain md:max-h-[calc(100dvh-130px)]" aria-label="Solicitudes">
+              {visible.map((row) => {
+                const Icon = icons[row.channel]
+                return (
+                  <li key={row.reference}>
+                    <Link to="/solicitudes/$ref" params={{ ref: row.reference }} search={{ ...search, ref: row.reference }}
+                      className="request-grid list-link hover:bg-muted/70 grid min-h-12 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 py-1.5 min-[1040px]:gap-3">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Icon aria-hidden="true" size={15} className="text-muted-foreground hidden shrink-0 sm:block" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13px] leading-5 font-semibold">{row.customer}</span>
+                          <span className="text-muted-foreground block truncate text-[11px] leading-4">{row.reference} · {row.channel}</span>
+                        </span>
+                      </span>
+                      <span className="text-muted-foreground hidden min-w-0 truncate text-xs min-[1040px]:block">
+                        {row.trip.origin && row.trip.destination ? <RouteLabel trip={row.trip} /> : '—'}
+                      </span>
+                      <span className="text-muted-foreground hidden text-xs tabular-nums min-[1040px]:block">{row.trip.date ? shortDate(row.trip.date) : '—'}</span>
+                      <span className="justify-self-end min-[1040px]:justify-self-start"><StatusBadge stage={row.stage} /></span>
+                      <span className="text-muted-foreground hidden text-right text-xs tabular-nums min-[1040px]:block">{row.quoteCents ? money(row.quoteCents) : '—'}</span>
+                      <ArrowRight size={13} aria-hidden="true" className="text-muted-foreground hidden min-[1040px]:block" />
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <div className="grid justify-items-center gap-2 p-4 text-sm">
+              <p className="text-muted-foreground">No hay solicitudes con esos filtros.</p>
+              <Button size="sm" variant="ghost" onPress={() => onSearch({})}>Limpiar filtros</Button>
             </div>
-            {visible.length ? (
-              <ul
-                className="divide-border max-h-[42vh] divide-y overflow-auto overscroll-contain xl:max-h-[calc(100dvh-255px)]"
-                aria-label="Solicitudes"
-              >
-                {visible.map((row) => {
-                  const Icon = icons[row.channel]
-                  return (
-                    <li key={row.reference}>
-                      <Link
-                        to="/solicitudes/$ref"
-                        params={{ ref: row.reference }}
-                        search={{ ...search, ref: row.reference }}
-                        className="list-link hover:bg-muted/70 flex min-w-0 items-center gap-2 px-3 py-2.5"
-                      >
-                        <span className="border-border bg-background text-muted-foreground mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border">
-                          <Icon aria-hidden="true" size={15} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">
-                            {row.customer}
-                          </span>
-                          <span className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs">
-                            <span>{row.reference}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{row.channel}</span>
-                          </span>
-                          <span className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
-                            <StatusBadge stage={row.stage} />
-                            {row.quoteCents ? (
-                              <span className="text-muted-foreground text-[11px] tabular-nums">
-                                {money(row.quoteCents)}
-                              </span>
-                            ) : null}
-                          </span>
-                        </span>
-                        <ArrowRight
-                          size={13}
-                          aria-hidden="true"
-                          className="text-muted-foreground mt-1 shrink-0"
-                        />
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : (
-              <p className="text-muted-foreground p-4 text-sm">
-                No hay solicitudes con esos filtros.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+          )}
+        </CardContent>
+      </Card>
+
       <FormDialog
         open={dialog}
         onOpenChange={setDialog}
