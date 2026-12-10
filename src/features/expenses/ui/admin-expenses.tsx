@@ -10,7 +10,14 @@ import {
 import { Check } from 'lucide-react'
 import { useState } from 'react'
 
-import { EmptyBlock, WorkspacePage, money, useResources, useWorkspace } from '@/features/operations'
+import {
+  EmptyBlock,
+  WorkspacePage,
+  money,
+  simulateLatency,
+  useResources,
+  useWorkspace,
+} from '@/features/operations'
 
 import { useExpenses } from '../application/expenses'
 import {
