@@ -9,8 +9,10 @@ const js = (await readFile(resolve(folder, script[1]), 'utf8')).replace(
   /<\/script/giu,
   '<\\/script',
 )
+// Respeta el orden del HTML; el build puede emitir otros CSS no enlazados.
 const styleTags = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"[^>]*>/gu)]
 if (!styleTags.length) {
+  // Vite también puede emitir una sola hoja referenciada mediante ?url.
   const styles = (await readdir(resolve(folder, 'assets'))).filter((name) => name.endsWith('.css'))
   if (styles.length !== 1) throw new Error('No se encontró una hoja de estilos autónoma.')
   const css = await readFile(resolve(folder, 'assets', styles[0]), 'utf8')
