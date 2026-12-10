@@ -58,16 +58,17 @@ function matches(row: Service, search: InboxSearch) {
 export function InboxPage({
   search,
   onSearch,
+  detail = false,
 }: {
   search: InboxSearch
   onSearch: (next: InboxSearch) => void
+  detail?: boolean
 }) {
   const { workspace, add } = useWorkspace()
   const [dialog, setDialog] = useState(false)
   const [channel, setChannel] = useState<Channel>('Correo')
   const [formError, setFormError] = useState('')
   const visible = workspace.services.filter((row) => matches(row, search))
-  const selected = visible.find((row) => row.reference === search.ref) ?? visible[0]
   const count = workspace.services.filter((row) => row.stage === 'new').length
 
   function create(event: FormEvent<HTMLFormElement>) {
@@ -82,6 +83,15 @@ export function InboxPage({
     } catch (cause) {
       setFormError(cause instanceof Error ? cause.message : 'No se pudo añadir la solicitud.')
     }
+  }
+
+  if (detail) {
+    const service = workspace.services.find((row) => row.reference === search.ref)
+    return (
+      <WorkspacePage title="Solicitud" actions={<Link to="/" search={{ q: search.q, estado: search.estado }} className="text-primary text-sm font-semibold">← Volver a solicitudes</Link>}>
+        {service ? <RequestDetail service={service} /> : <EmptyBlock title="No se encontró la solicitud" />}
+      </WorkspacePage>
+    )
   }
 
   return (
@@ -100,8 +110,8 @@ export function InboxPage({
         </Button>
       }
     >
-      <div className="no-print flex flex-col gap-2 rounded-xl border border-border bg-background p-2 sm:flex-row sm:items-center sm:justify-between">
-        <nav className="flex min-w-0 flex-wrap gap-1" aria-label="Filtrar solicitudes">
+      <div className="no-print grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center">
+        <nav className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto pb-0.5" aria-label="Filtrar solicitudes">
           {filters.map(({ id, label }) => (
             <Link
               key={label}
@@ -127,15 +137,15 @@ export function InboxPage({
         <SearchField
           aria-label="Buscar solicitudes"
           placeholder="Buscar cliente o referencia"
-          className="w-full min-w-0 sm:w-64"
+          className="w-full min-w-0"
           value={search.q ?? ''}
           onChange={(q) => onSearch({ ...search, ref: undefined, q: q || undefined })}
         />
       </div>
-      <div className="grid items-start gap-3 xl:grid-cols-[minmax(330px,0.82fr)_minmax(0,1.6fr)] print:block">
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(360px,0.9fr)_minmax(0,1.55fr)] print:block">
         <Card
           variant="flat"
-          className="no-print border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
+          className="no-print min-w-0 gap-0 rounded-lg border-0 bg-transparent py-0 shadow-none"
         >
           <CardContent className="p-0">
             <div className="text-muted-foreground border-border flex items-center justify-between border-b px-3 py-2 text-xs">
@@ -151,15 +161,13 @@ export function InboxPage({
               >
                 {visible.map((row) => {
                   const Icon = icons[row.channel]
-                  const active = row.reference === selected?.reference
                   return (
                     <li key={row.reference}>
                       <Link
-                        to="/"
+                        to="/solicitudes/$ref"
+                        params={{ ref: row.reference }}
                         search={{ ...search, ref: row.reference }}
                         className="list-link hover:bg-muted/70 flex min-w-0 items-center gap-2 px-3 py-2.5"
-                        data-selected={active}
-                        aria-current={active ? 'true' : undefined}
                       >
                         <span className="border-border bg-background text-muted-foreground mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border">
                           <Icon aria-hidden="true" size={15} />
@@ -199,11 +207,6 @@ export function InboxPage({
             )}
           </CardContent>
         </Card>
-        {selected ? (
-          <RequestDetail key={selected.reference} service={selected} />
-        ) : (
-          <EmptyBlock title="No hay solicitudes que mostrar" />
-        )}
       </div>
       <FormDialog
         open={dialog}

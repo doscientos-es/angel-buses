@@ -5,6 +5,11 @@ import { useWorkspace } from './workspace'
 export { defaultQuote } from './service-actions'
 export { localAssistant } from '../infrastructure/demo-adapters'
 
+/** Conductores y vehículos vigentes (editables en Recursos). */
+export function useResources() {
+  return useWorkspace().workspace.resources
+}
+
 export function useServiceAction(reference: string) {
   const { change } = useWorkspace()
   const [error, setError] = useState('')

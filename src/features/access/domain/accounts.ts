@@ -1,5 +1,11 @@
 export type Role = 'admin' | 'office' | 'traffic' | 'driver'
-export type WorkspacePath = '/' | '/trafico' | '/facturacion' | '/conductor' | '/gastos'
+export type WorkspacePath =
+  | '/'
+  | '/trafico'
+  | '/facturacion'
+  | '/conductor'
+  | '/gastos'
+  | '/recursos'
 export type DemoAccount = {
   id: string
   name: string
@@ -36,33 +42,42 @@ export const accounts: DemoAccount[] = [
     home: '/trafico',
     detail: 'Planificación de vehículos y conductores',
   },
-  {
-    id: 'driver-marta',
-    name: 'Marta Vidal',
-    role: 'driver',
-    home: '/conductor',
-    detail: 'Sus servicios publicados',
-    driverId: 'conductor-01',
-  },
-  {
-    id: 'driver-luis',
-    name: 'Luis Romero',
-    role: 'driver',
-    home: '/conductor',
-    detail: 'Sus servicios publicados',
-    driverId: 'conductor-02',
-  },
 ]
+/** Cada conductor dado de alta en Recursos tiene su propia cuenta de conductor. */
+export const driverAccountId = (driverId: string) => 'driver-' + driverId
+export const driverIdOfAccount = (id: string) => (id.startsWith('driver-') ? id.slice(7) : null)
+export function driverAccount(driver: { id: string; name: string }): DemoAccount {
+  return {
+    id: driverAccountId(driver.id),
+    name: driver.name,
+    role: 'driver',
+    home: '/conductor',
+    detail: 'Sus servicios publicados y sus gastos',
+    driverId: driver.id,
+  }
+}
 export function canOpen(account: DemoAccount, path: string) {
   if (account.role === 'admin' || account.home === path) return true
   if (account.role === 'office' && path === '/facturacion') return true
+  if (account.role === 'traffic' && path === '/recursos') return true
   return account.role === 'driver' && path === '/gastos'
 }
 export function canChange(account: DemoAccount | null | undefined, action: string) {
   if (account?.role === 'admin') return true
   if (account?.role === 'office')
-    return ['quote', 'send', 'accept', 'deny', 'payment', 'intake', 'invoice'].includes(action)
-  if (account?.role === 'traffic') return ['assign', 'publish'].includes(action)
+    return [
+      'quote',
+      'send',
+      'accept',
+      'deny',
+      'payment',
+      'intake',
+      'invoice',
+      'edit',
+      'remove',
+    ].includes(action)
+  if (account?.role === 'traffic')
+    return ['assign', 'publish', 'unassign', 'resources'].includes(action)
   if (account?.role === 'driver') return action === 'expense-create'
   return false
 }

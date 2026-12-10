@@ -14,6 +14,15 @@ function readResources(val: object): Resources {
     : structuredClone(defaultResources)
 }
 
+/** Busca un conductor en lo guardado; la sesión se restaura antes de cargar el espacio. */
+export function findStoredDriver(driverId: string) {
+  try {
+    return localWorkspace.read().resources.drivers.find((d) => d.id === driverId)
+  } catch {
+    return defaultResources.drivers.find((d) => d.id === driverId)
+  }
+}
+
 export const localWorkspace: DemoWorkspaceRepository = {
   /** La primera lectura guarda las muestras, para que recargar no reinicie sus plazos. */
   read() {

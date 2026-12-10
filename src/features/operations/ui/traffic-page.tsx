@@ -5,15 +5,13 @@ import { useState } from 'react'
 
 import { canOpen, useDemoAuth } from '@/features/access'
 
-import { useServiceAction } from '../application/service-hooks'
+import { useResources, useServiceAction } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
 import {
   assignmentIssue,
-  crew,
   isBooked,
   shortDate,
   suggestAssignment,
-  vehicleFleet,
   type Service,
 } from '../domain/operations'
 import { EmptyBlock, RouteLabel, StatusBadge, WorkspacePage } from './operation-primitives'
@@ -28,12 +26,15 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
   const assigned = service.stage === 'assigned'
   const changed = vehicleId !== service.vehicleId || driverId !== service.driverId
   const canPublish = assigned && !changed
-  const vehicle = vehicleFleet.find((item) => item.id === service.vehicleId)
-  const driver = crew.find((item) => item.id === service.driverId)
+  const resources = useResources()
+  const vehicle = resources.vehicles.find((item) => item.id === service.vehicleId)
+  const driver = resources.drivers.find((item) => item.id === service.driverId)
   const conflict =
-    vehicleId && driverId ? assignmentIssue(service, services, vehicleId, driverId) : null
+    vehicleId && driverId
+      ? assignmentIssue(service, services, vehicleId, driverId, resources)
+      : null
   function suggest() {
-    const pair = suggestAssignment(service, services)
+    const pair = suggestAssignment(service, services, resources)
     if (!pair) {
       setNotice('No hay una combinación disponible para este horario y capacidad.')
       return
@@ -83,7 +84,7 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
               <SelectField
                 label="Vehículo"
                 placeholder="Elige un vehículo"
-                items={vehicleFleet}
+                items={resources.vehicles}
                 getItemKey={(v) => v.id}
                 getItemLabel={(v) => v.name + ' · ' + v.seats + ' plazas'}
                 value={vehicleId}
@@ -95,7 +96,7 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
               <SelectField
                 label="Conductor"
                 placeholder="Elige un conductor"
-                items={crew}
+                items={resources.drivers}
                 getItemKey={(v) => v.id}
                 getItemLabel={(v) => v.name}
                 value={driverId}
@@ -134,6 +135,11 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
               >
                 Publicar al conductor
               </Button>
+              {assigned ? (
+                <Button size="sm" variant="ghost" onPress={() => run({ kind: 'unassign' })}>
+                  Liberar asignación
+                </Button>
+              ) : null}
             </div>
           </>
         ) : (
@@ -148,7 +154,17 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
                 {driver?.name}
               </span>
             </div>
-            <div className="border-border flex flex-wrap gap-3 border-t pt-3">
+            {error ? (
+              <p role="alert" className="text-sm text-[#8e2533]">
+                {error}
+              </p>
+            ) : null}
+            <div className="border-border flex flex-wrap items-center gap-3 border-t pt-3">
+              {service.invoices.length === 0 ? (
+                <Button size="sm" variant="outline" onPress={() => run({ kind: 'unassign' })}>
+                  Retirar y liberar asignación
+                </Button>
+              ) : null}
               {account && canOpen(account, '/conductor') ? (
                 <Link
                   to="/conductor"
@@ -178,8 +194,25 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
     </Card>
   )
 }
-type TrafficSearch = { ref?: string; fecha?: string; q?: string; estado?: 'all' | 'pending' | 'assigned' | 'published' }
-export function TrafficPage({ refId, date, query, stage, onSearch }: { refId?: string; date?: string; query?: string; stage?: TrafficSearch['estado']; onSearch: (next: TrafficSearch) => void }) {
+type TrafficSearch = {
+  ref?: string
+  fecha?: string
+  q?: string
+  estado?: 'all' | 'pending' | 'assigned' | 'published'
+}
+export function TrafficPage({
+  refId,
+  date,
+  query,
+  stage,
+  onSearch,
+}: {
+  refId?: string
+  date?: string
+  query?: string
+  stage?: TrafficSearch['estado']
+  onSearch: (next: TrafficSearch) => void
+}) {
   const { workspace } = useWorkspace()
   const booked = workspace.services
     .filter(isBooked)
@@ -193,7 +226,20 @@ export function TrafficPage({ refId, date, query, stage, onSearch }: { refId?: s
     if (stage === 'pending' && s.stage !== 'booked') return false
     if (stage === 'assigned' && s.stage !== 'assigned') return false
     if (stage === 'published' && s.stage !== 'published') return false
-    return !q || [s.customer, s.reference, s.trip.origin, s.trip.destination, s.driverId ?? '', s.vehicleId ?? ''].join(' ').toLowerCase().includes(q)
+    return (
+      !q ||
+      [
+        s.customer,
+        s.reference,
+        s.trip.origin,
+        s.trip.destination,
+        s.driverId ?? '',
+        s.vehicleId ?? '',
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    )
   })
   return (
     <WorkspacePage title="Tráfico">
@@ -216,8 +262,33 @@ export function TrafficPage({ refId, date, query, stage, onSearch }: { refId?: s
         ))}
       </nav>
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <SelectField label="Estado" aria-label="Filtrar tráfico por estado" className="w-full sm:w-56" items={[{ id: 'all', label: 'Todos los estados' }, { id: 'pending', label: 'Pendiente de asignar' }, { id: 'assigned', label: 'Asignado' }, { id: 'published', label: 'Publicado' }]} getItemKey={(item) => item.id} getItemLabel={(item) => item.label} value={stage ?? 'all'} onChange={(value) => onSearch({ estado: typeof value === 'string' ? value as TrafficSearch['estado'] : 'all', ref: undefined })} />
-        <SearchField aria-label="Buscar servicios de tráfico" placeholder="Cliente, referencia o trayecto" className="w-full min-w-0 sm:w-80" value={query ?? ''} onChange={(q) => onSearch({ q: q || undefined, ref: undefined })} />
+        <SelectField
+          label="Estado"
+          aria-label="Filtrar tráfico por estado"
+          className="w-full sm:w-56"
+          items={[
+            { id: 'all', label: 'Todos los estados' },
+            { id: 'pending', label: 'Pendiente de asignar' },
+            { id: 'assigned', label: 'Asignado' },
+            { id: 'published', label: 'Publicado' },
+          ]}
+          getItemKey={(item) => item.id}
+          getItemLabel={(item) => item.label}
+          value={stage ?? 'all'}
+          onChange={(value) =>
+            onSearch({
+              estado: typeof value === 'string' ? (value as TrafficSearch['estado']) : 'all',
+              ref: undefined,
+            })
+          }
+        />
+        <SearchField
+          aria-label="Buscar servicios de tráfico"
+          placeholder="Cliente, referencia o trayecto"
+          className="w-full min-w-0 sm:w-80"
+          value={query ?? ''}
+          onChange={(q) => onSearch({ q: q || undefined, ref: undefined })}
+        />
       </div>
       <Card
         variant="flat"
@@ -247,7 +318,8 @@ export function TrafficPage({ refId, date, query, stage, onSearch }: { refId?: s
                       </span>
                       <span className="text-muted-foreground truncate text-xs">
                         <RouteLabel trip={row.trip} />
-                        {' · '}{row.trip.passengers} viajeros
+                        {' · '}
+                        {row.trip.passengers} viajeros
                       </span>
                     </span>
                     <span className="flex items-center gap-2">
@@ -273,7 +345,11 @@ export function TrafficPage({ refId, date, query, stage, onSearch }: { refId?: s
           }
         }}
         title={focus ? `${focus.customer} · ${focus.reference}` : 'Servicio'}
-        description={focus ? `${shortDate(focus.trip.date)} · ${focus.trip.departure} · ${focus.trip.origin} → ${focus.trip.destination}` : undefined}
+        description={
+          focus
+            ? `${shortDate(focus.trip.date)} · ${focus.trip.departure} · ${focus.trip.origin} → ${focus.trip.destination}`
+            : undefined
+        }
         size="lg"
         isDismissable
       >

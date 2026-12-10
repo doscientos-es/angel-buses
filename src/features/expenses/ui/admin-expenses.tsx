@@ -10,14 +10,7 @@ import {
 import { Check } from 'lucide-react'
 import { useState } from 'react'
 
-import {
-  EmptyBlock,
-  WorkspacePage,
-  crew,
-  money,
-  vehicleFleet,
-  useWorkspace,
-} from '@/features/operations'
+import { EmptyBlock, WorkspacePage, money, useResources, useWorkspace } from '@/features/operations'
 
 import { useExpenses } from '../application/expenses'
 import {
@@ -42,6 +35,7 @@ const groups: { key: GroupKey; label: string }[] = [
 export function AdminExpenses() {
   const { expenses, loading, review } = useExpenses()
   const { workspace } = useWorkspace()
+  const { vehicles, drivers } = useResources()
   const [filters, setFilters] = useState<ExpenseFilters>({})
   const [group, setGroup] = useState<GroupKey>('serviceRef')
   const [reviewId, setReviewId] = useState<string | null>(null)
@@ -53,20 +47,27 @@ export function AdminExpenses() {
       const s = workspace.services.find((row) => row.reference === id)
       return id + (s ? ' · ' + s.customer : '')
     },
-    vehicleId: (id: string) => vehicleFleet.find((v) => v.id === id)?.name ?? id,
-    driverId: (id: string) => crew.find((c) => c.id === id)?.name ?? id,
+    vehicleId: (id: string) => vehicles.find((v) => v.id === id)?.name ?? id,
+    driverId: (id: string) => drivers.find((c) => c.id === id)?.name ?? id,
   }
   function approve(expense: Expense) {
     try {
       review(expense.id, { status: 'approved' })
       toast({ title: 'Gasto aprobado', variant: 'success' })
     } catch (cause) {
-      toast({ title: cause instanceof Error ? cause.message : 'No se pudo aprobar', variant: 'error' })
+      toast({
+        title: cause instanceof Error ? cause.message : 'No se pudo aprobar',
+        variant: 'error',
+      })
     }
   }
   return (
     <WorkspacePage title="Gastos de conductores">
-      <ExpenseFilterBar filters={filters} serviceRefs={[...new Set(expenses.map((e) => e.serviceRef))].sort()} onChange={setFilters} />
+      <ExpenseFilterBar
+        filters={filters}
+        serviceRefs={[...new Set(expenses.map((e) => e.serviceRef))].sort()}
+        onChange={setFilters}
+      />
       <dl className="grid grid-cols-3 gap-3">
         {[
           ['Aprobado', money(totals.approvedCents)],
@@ -83,14 +84,23 @@ export function AdminExpenses() {
         {loading ? (
           <Skeleton className="h-40 w-full" aria-label="Cargando gastos" />
         ) : visible.length ? (
-          <Card variant="flat" className="border-border bg-background min-w-0 gap-0 rounded-xl border py-0">
+          <Card
+            variant="flat"
+            className="border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
+          >
             <CardContent className="p-0">
               <ul className="divide-border divide-y" aria-label="Gastos">
                 {visible.map((expense) => (
                   <ExpenseRow
                     key={expense.id}
                     expense={expense}
-                    meta={names.driverId(expense.driverId) + ' · ' + names.serviceRef(expense.serviceRef) + ' · ' + names.vehicleId(expense.vehicleId)}
+                    meta={
+                      names.driverId(expense.driverId) +
+                      ' · ' +
+                      names.serviceRef(expense.serviceRef) +
+                      ' · ' +
+                      names.vehicleId(expense.vehicleId)
+                    }
                     onOpenReceipt={(index) => setViewer({ expense, index })}
                     actions={
                       <>
@@ -110,16 +120,27 @@ export function AdminExpenses() {
             </CardContent>
           </Card>
         ) : (
-          <EmptyBlock title={expenses.length ? 'Ningún gasto coincide con los filtros' : 'Aún no hay gastos'}>
+          <EmptyBlock
+            title={expenses.length ? 'Ningún gasto coincide con los filtros' : 'Aún no hay gastos'}
+          >
             <p className="text-muted-foreground text-xs">
-              {expenses.length ? 'Prueba a quitar algún filtro.' : 'Los conductores los registran desde su móvil.'}
+              {expenses.length
+                ? 'Prueba a quitar algún filtro.'
+                : 'Los conductores los registran desde su móvil.'}
             </p>
           </EmptyBlock>
         )}
-        <Card variant="flat" className="border-border bg-background min-w-0 gap-0 rounded-xl border py-0">
+        <Card
+          variant="flat"
+          className="border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
+        >
           <CardContent className="grid gap-3 p-4">
             <h2 className="text-sm font-semibold">Gastos acumulados</h2>
-            <SegmentedControl aria-label="Agrupar por" value={group} onChange={(v) => setGroup(v as GroupKey)}>
+            <SegmentedControl
+              aria-label="Agrupar por"
+              value={group}
+              onChange={(v) => setGroup(v as GroupKey)}
+            >
               {groups.map((g) => (
                 <SegmentedControlItem key={g.key} value={g.key}>
                   {g.label}
@@ -131,7 +152,8 @@ export function AdminExpenses() {
                 <li key={row.id} className="grid gap-0.5 py-2">
                   <span className="font-semibold wrap-anywhere">{names[group](row.id)}</span>
                   <span className="text-muted-foreground tabular-nums">
-                    {money(row.approvedCents)} aprobado · {money(row.pendingCents)} pendiente · {row.count} gastos
+                    {money(row.approvedCents)} aprobado · {money(row.pendingCents)} pendiente ·{' '}
+                    {row.count} gastos
                   </span>
                 </li>
               ))}
@@ -142,7 +164,10 @@ export function AdminExpenses() {
           </CardContent>
         </Card>
       </div>
-      <ExpenseReviewDialog expense={expenses.find((e) => e.id === reviewId) ?? null} onClose={() => setReviewId(null)} />
+      <ExpenseReviewDialog
+        expense={expenses.find((e) => e.id === reviewId) ?? null}
+        onClose={() => setReviewId(null)}
+      />
       <ReceiptViewer
         receipts={viewer?.expense.receipts ?? []}
         index={viewer?.index ?? null}

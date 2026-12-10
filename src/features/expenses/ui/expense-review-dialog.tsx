@@ -2,7 +2,7 @@ import { Button, ResponsiveDialog, TextareaField, toast } from '@doscientos/ui'
 import { Check, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { crew, money, vehicleFleet } from '@/features/operations'
+import { money, useResources } from '@/features/operations'
 
 import { useExpenses } from '../application/expenses'
 import { categoryLabels, type Expense } from '../domain/expenses'
@@ -11,6 +11,7 @@ import { ReceiptThumbs, ReceiptViewer } from './receipt-viewer'
 
 function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void }) {
   const { review } = useExpenses()
+  const { drivers: crew, vehicles: vehicleFleet } = useResources()
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const [viewer, setViewer] = useState<number | null>(null)
@@ -18,7 +19,10 @@ function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void 
   function decide(status: 'approved' | 'rejected') {
     try {
       review(expense.id, status === 'approved' ? { status } : { status, reason })
-      toast({ title: status === 'approved' ? 'Gasto aprobado' : 'Gasto rechazado', variant: status === 'approved' ? 'success' : 'warning' })
+      toast({
+        title: status === 'approved' ? 'Gasto aprobado' : 'Gasto rechazado',
+        variant: status === 'approved' ? 'success' : 'warning',
+      })
       onDone()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo validar el gasto.')
@@ -56,8 +60,18 @@ function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void 
       </div>
       {pending ? (
         <>
-          <TextareaField label="Motivo del rechazo" description="Obligatorio solo si rechazas el gasto." value={reason} onChange={setReason} maxLength={300} />
-          {error ? <p role="alert" className="text-sm text-[#8e2533]">{error}</p> : null}
+          <TextareaField
+            label="Motivo del rechazo"
+            description="Obligatorio solo si rechazas el gasto."
+            value={reason}
+            onChange={setReason}
+            maxLength={300}
+          />
+          {error ? (
+            <p role="alert" className="text-sm text-[#8e2533]">
+              {error}
+            </p>
+          ) : null}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onPress={() => decide('rejected')}>
               <X size={15} aria-hidden="true" /> Rechazar
@@ -69,18 +83,35 @@ function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void 
         </>
       ) : (
         <p className="text-muted-foreground text-xs">
-          {expense.status === 'approved' ? 'Aprobado' : 'Rechazado'} por {expense.reviewedBy ?? 'administración'}.
+          {expense.status === 'approved' ? 'Aprobado' : 'Rechazado'} por{' '}
+          {expense.reviewedBy ?? 'administración'}.
           {expense.rejectionReason ? ' Motivo: ' + expense.rejectionReason : ''}
         </p>
       )}
-      <ReceiptViewer receipts={expense.receipts} index={viewer} onIndex={setViewer} onClose={() => setViewer(null)} />
+      <ReceiptViewer
+        receipts={expense.receipts}
+        index={viewer}
+        onIndex={setViewer}
+        onClose={() => setViewer(null)}
+      />
     </div>
   )
 }
 
-export function ExpenseReviewDialog({ expense, onClose }: { expense: Expense | null; onClose: () => void }) {
+export function ExpenseReviewDialog({
+  expense,
+  onClose,
+}: {
+  expense: Expense | null
+  onClose: () => void
+}) {
   return (
-    <ResponsiveDialog open={Boolean(expense)} onOpenChange={(open) => !open && onClose()} title="Revisar gasto" size="md">
+    <ResponsiveDialog
+      open={Boolean(expense)}
+      onOpenChange={(open) => !open && onClose()}
+      title="Revisar gasto"
+      size="md"
+    >
       {expense ? <ReviewBody key={expense.id} expense={expense} onDone={onClose} /> : null}
     </ResponsiveDialog>
   )

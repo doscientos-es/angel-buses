@@ -2,7 +2,7 @@ import { Button, ResponsiveDialog, SelectField, TextField, toast } from '@doscie
 import { Camera, ImagePlus, Trash2 } from 'lucide-react'
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 
-import { shortDate, vehicleFleet, type Service } from '@/features/operations'
+import { shortDate, useResources, type Service } from '@/features/operations'
 
 import { useExpenses } from '../application/expenses'
 import {
@@ -41,7 +41,7 @@ function ExpenseFormBody({
   const [error, setError] = useState('')
   const camera = useRef<HTMLInputElement>(null)
   const gallery = useRef<HTMLInputElement>(null)
-  const vehicle = vehicleFleet.find((v) => v.id === service?.vehicleId)
+  const vehicle = useResources().vehicles.find((v) => v.id === service?.vehicleId)
 
   async function addFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])].slice(0, MAX_RECEIPTS - receipts.length)
@@ -64,7 +64,11 @@ function ExpenseFormBody({
     event.preventDefault()
     try {
       create({ serviceRef, category, cents: parseEuros(amount), date, description, receipts })
-      toast({ title: 'Gasto registrado', description: 'Queda pendiente de validar.', variant: 'success' })
+      toast({
+        title: 'Gasto registrado',
+        description: 'Queda pendiente de validar.',
+        variant: 'success',
+      })
       onDone()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo guardar el gasto.')
@@ -112,30 +116,88 @@ function ExpenseFormBody({
         </div>
       </fieldset>
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="Importe" prefix="€" inputMode="decimal" placeholder="0,00" value={amount} onChange={setAmount} />
+        <TextField
+          label="Importe"
+          prefix="€"
+          inputMode="decimal"
+          placeholder="0,00"
+          value={amount}
+          onChange={setAmount}
+        />
         <TextField label="Fecha" type="date" value={date} onChange={setDate} />
       </div>
-      <TextField label="Descripción" placeholder="P. ej. Repostaje antes de salir" maxLength={MAX_DESCRIPTION} value={description} onChange={setDescription} />
+      <TextField
+        label="Descripción"
+        placeholder="P. ej. Repostaje antes de salir"
+        maxLength={MAX_DESCRIPTION}
+        value={description}
+        onChange={setDescription}
+      />
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-medium">
-          Fotografías del justificante <span className="text-muted-foreground font-normal">({receipts.length}/{MAX_RECEIPTS})</span>
+          Fotografías del justificante{' '}
+          <span className="text-muted-foreground font-normal">
+            ({receipts.length}/{MAX_RECEIPTS})
+          </span>
         </legend>
         <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" className="min-h-12" isDisabled={full || busy} onPress={() => camera.current?.click()}>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-12"
+            isDisabled={full || busy}
+            onPress={() => camera.current?.click()}
+          >
             <Camera size={18} aria-hidden="true" /> Hacer foto
           </Button>
-          <Button type="button" variant="outline" className="min-h-12" isDisabled={full || busy} onPress={() => gallery.current?.click()}>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-12"
+            isDisabled={full || busy}
+            onPress={() => gallery.current?.click()}
+          >
             <ImagePlus size={18} aria-hidden="true" /> Galería
           </Button>
         </div>
-        <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label="Hacer foto del justificante" onChange={(e) => void addFiles(e)} />
-        <input ref={gallery} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-label="Elegir fotografías de la galería" onChange={(e) => void addFiles(e)} />
-        {busy ? <p role="status" className="text-muted-foreground text-xs">Preparando fotografía…</p> : null}
+        <input
+          ref={camera}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="Hacer foto del justificante"
+          onChange={(e) => void addFiles(e)}
+        />
+        <input
+          ref={gallery}
+          type="file"
+          accept="image/*"
+          multiple
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="Elegir fotografías de la galería"
+          onChange={(e) => void addFiles(e)}
+        />
+        {busy ? (
+          <p role="status" className="text-muted-foreground text-xs">
+            Preparando fotografía…
+          </p>
+        ) : null}
         {receipts.length ? (
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {receipts.map((receipt, index) => (
-              <li key={receipt.id} className="border-border bg-muted relative aspect-square overflow-hidden rounded-lg border">
-                <button type="button" className="block size-full" aria-label={'Previsualizar fotografía ' + (index + 1)} onClick={() => setPreview(index)}>
+              <li
+                key={receipt.id}
+                className="border-border bg-muted relative aspect-square overflow-hidden rounded-lg border"
+              >
+                <button
+                  type="button"
+                  className="block size-full"
+                  aria-label={'Previsualizar fotografía ' + (index + 1)}
+                  onClick={() => setPreview(index)}
+                >
                   <img src={receipt.dataUrl} alt="" className="size-full object-cover" />
                 </button>
                 <button
@@ -150,14 +212,25 @@ function ExpenseFormBody({
             ))}
           </ul>
         ) : (
-          <p className="text-muted-foreground text-xs">Añade una foto del ticket para que administración pueda validarlo.</p>
+          <p className="text-muted-foreground text-xs">
+            Añade una foto del ticket para que administración pueda validarlo.
+          </p>
         )}
       </fieldset>
-      {error ? <p role="alert" className="rounded-md bg-[#fff0f2] px-3 py-2 text-sm text-[#8e2533]">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="rounded-md bg-[#fff0f2] px-3 py-2 text-sm text-[#8e2533]">
+          {error}
+        </p>
+      ) : null}
       <Button type="submit" className="min-h-12 w-full" isDisabled={busy || !service}>
         Guardar gasto
       </Button>
-      <ReceiptViewer receipts={receipts} index={preview} onIndex={setPreview} onClose={() => setPreview(null)} />
+      <ReceiptViewer
+        receipts={receipts}
+        index={preview}
+        onIndex={setPreview}
+        onClose={() => setPreview(null)}
+      />
     </form>
   )
 }
@@ -174,8 +247,18 @@ export function ExpenseFormDialog({
   initialRef?: string
 }) {
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} title="Registrar gasto" description="Se guardará como pendiente de validar." size="md">
-      <ExpenseFormBody services={services} initialRef={initialRef} onDone={() => onOpenChange(false)} />
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Registrar gasto"
+      description="Se guardará como pendiente de validar."
+      size="md"
+    >
+      <ExpenseFormBody
+        services={services}
+        initialRef={initialRef}
+        onDone={() => onOpenChange(false)}
+      />
     </ResponsiveDialog>
   )
 }

@@ -16,7 +16,7 @@ export function WorkspacePage({
   return (
     <PageStack className="gap-4">
       <div className="no-print">
-        <PageHeader heading={title} actions={actions} />
+        <PageHeader heading={title} actions={actions} className="gap-y-2 py-1.5 [&_[data-slot=page-header-title]]:text-xl md:[&_[data-slot=page-header-title]]:text-2xl" />
       </div>
       {children}
     </PageStack>

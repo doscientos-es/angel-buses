@@ -23,7 +23,7 @@ export function LoginPage() {
       <h1 className="text-2xl font-bold tracking-tight sm:text-[30px]">Elige tu cuenta</h1>
       <p className="text-muted-foreground mt-2 text-sm">Entra en tu área de trabajo.</p>
       <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {accounts.map((entry) => (
+        {[...accounts, ...workspace.resources.drivers.map(driverAccount)].map((entry) => (
           <li key={entry.id} className="min-w-0">
             <Card
               variant="flat"

@@ -5,7 +5,7 @@ import { BusFront, CalendarClock, Receipt, Users } from 'lucide-react'
 import { useDemoAuth } from '@/features/access'
 
 import { useWorkspace } from '../application/workspace'
-import { crew, shortDate, vehicleFleet } from '../domain/operations'
+import { shortDate } from '../domain/operations'
 import { EmptyBlock, RouteLabel, TripPin, WorkspacePage } from './operation-primitives'
 
 export function DriverPage({
@@ -16,6 +16,7 @@ export function DriverPage({
   onDriver: (id: string) => void
 }) {
   const { workspace } = useWorkspace()
+  const { drivers: crew, vehicles: vehicleFleet } = workspace.resources
   const { account } = useDemoAuth()
   const identity = account?.role === 'driver' ? account.driverId : driverId
   const driver = crew.find((item) => item.id === identity) ?? crew[0]

@@ -11,7 +11,15 @@ import {
   FormDialog,
 } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { CalendarDays, FileText, Inbox, ReceiptText, RotateCcw, Smartphone } from 'lucide-react'
+import {
+  CalendarDays,
+  FileText,
+  Inbox,
+  ReceiptText,
+  RotateCcw,
+  Smartphone,
+  UsersRound,
+} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { canOpen, initials, roles, useDemoAuth } from '@/features/access'
@@ -24,6 +32,7 @@ const sections = [
   { to: '/facturacion', name: 'Facturación', icon: FileText },
   { to: '/conductor', name: 'Conductor', icon: Smartphone },
   { to: '/gastos', name: 'Gastos', icon: ReceiptText },
+  { to: '/recursos', name: 'Recursos', icon: UsersRound },
 ] as const
 
 function Brand({ home }: { home: (typeof sections)[number]['to'] }) {

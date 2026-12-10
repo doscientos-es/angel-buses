@@ -12,7 +12,7 @@ import type { ReactNode } from 'react'
 import { Shell } from '@/app/ui/shell'
 import { canOpen, DemoAuthProvider, useDemoAuth } from '@/features/access'
 import { ExpensesProvider } from '@/features/expenses'
-import { WorkspaceProvider } from '@/features/operations'
+import { findStoredDriver, WorkspaceProvider } from '@/features/operations'
 
 import stylesheet from '../styles.css?url'
 
@@ -67,7 +67,7 @@ function AccountGate() {
 
 function App() {
   return (
-    <DemoAuthProvider>
+    <DemoAuthProvider findDriver={findStoredDriver}>
       <WorkspaceProvider>
         <ExpensesProvider>
           <ToastProvider>

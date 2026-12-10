@@ -14,6 +14,7 @@ import { fallbackTrip, formatMoment, type Channel, type Workspace } from '../dom
 import { localWorkspace } from '../infrastructure/local-workspace'
 import { createFixture, fixture } from '../infrastructure/sample-data'
 import { demoNow, runAutomations } from './confirmation-automation'
+import { applyResourceAction, type ResourceAction } from './resource-actions'
 import { applyServiceAction, type ServiceAction } from './service-actions'
 
 const TICK_MS = 15_000
@@ -24,6 +25,8 @@ type API = {
   persistent: boolean
   change: (reference: string, action: ServiceAction) => void
   add: (customer: string, channel: Channel, message: string) => string
+  remove: (reference: string) => void
+  manageResources: (action: ResourceAction) => void
   /** Herramienta de demo: adelanta el reloj de la demo; `0` vuelve a la hora real. */
   advanceClock: (ms: number) => void
   reset: () => void
@@ -77,8 +80,24 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const ws = current.current
     const old = ws.services.find((row) => row.reference === reference)
     if (!old) throw new Error('No se encontró el servicio.')
-    const next = applyServiceAction(old, action, ws.services, demoNow(ws))
+    const next = applyServiceAction(old, action, ws.services, demoNow(ws), ws.resources)
     commit({ ...ws, services: ws.services.map((row) => (row === old ? next : row)) })
+  }
+  function remove(reference: string) {
+    if (!canChange(account, 'remove')) throw new Error('Tu cuenta no puede eliminar solicitudes.')
+    const ws = current.current
+    const old = ws.services.find((row) => row.reference === reference)
+    if (!old) throw new Error('No se encontró el servicio.')
+    if (['assigned', 'published'].includes(old.stage))
+      throw new Error('Libera la asignación en Tráfico antes de eliminarlo.')
+    if (old.invoices.length || old.payments > 0)
+      throw new Error('Tiene facturas o pagos registrados y no se puede eliminar.')
+    commit({ ...ws, services: ws.services.filter((row) => row !== old) })
+  }
+  function manageResources(action: ResourceAction) {
+    if (!canChange(account, 'resources'))
+      throw new Error('Tu cuenta no puede gestionar conductores ni vehículos.')
+    commit(applyResourceAction(current.current, action))
   }
   function advanceClock(ms: number) {
     if (!canChange(account, 'clock')) throw new Error('Tu cuenta no puede mover el reloj.')
@@ -126,6 +145,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         persistent,
         change,
         add,
+        remove,
+        manageResources,
         advanceClock,
         reset: () => {
           if (account?.role === 'admin') commit(createFixture())

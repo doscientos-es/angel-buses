@@ -2,6 +2,7 @@ import { Badge, Button, Card, CardContent, FormDialog, SearchField, SelectField 
 import { Link } from '@tanstack/react-router'
 import { ArrowDownToLine, ArrowRight, FileText, Printer } from 'lucide-react'
 import { useState } from 'react'
+import { EmptyBlock } from './operation-primitives'
 
 import { useServiceAction } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
@@ -14,7 +15,7 @@ import {
   type InvoiceKind,
   type Service,
 } from '../domain/operations'
-import { EmptyBlock, RouteLabel, WorkspacePage } from './operation-primitives'
+import { RouteLabel, WorkspacePage } from './operation-primitives'
 
 function csv(s: Service, invoice: DemoInvoice) {
   const cell = (value: string) =>
@@ -230,6 +231,7 @@ export function BillingPage({
   date,
   onSearch,
   onDocument,
+  detail = false,
 }: {
   refId?: string
   doc?: string
@@ -237,6 +239,7 @@ export function BillingPage({
   date?: string
   onSearch: (next: { ref?: string; q?: string; fecha?: string }) => void
   onDocument: (id: string) => void
+  detail?: boolean
 }) {
   const { workspace } = useWorkspace()
   const ready = workspace.services.filter((s) => {
@@ -247,13 +250,17 @@ export function BillingPage({
   })
   const selected = ready.find((s) => s.reference === refId)
   const dates = [...new Set(workspace.services.filter((s) => s.stage === 'published').map((s) => s.trip.date))].sort()
+  if (detail) {
+    const service = workspace.services.find((s) => s.reference === refId && s.stage === 'published')
+    return <WorkspacePage title="Facturación" actions={<Link to="/facturacion" search={{ q: query, fecha: date }} className="text-primary text-sm font-semibold">← Volver a facturación</Link>}>{service ? <Review key={service.reference} service={service} selectedInvoice={doc} onDocument={onDocument} /> : <EmptyBlock title="No se encontró el servicio publicado" />}</WorkspacePage>
+  }
   return (
     <WorkspacePage title="Facturación">
       <div className="no-print flex flex-wrap items-end justify-between gap-3">
         <SelectField label="Fecha del servicio" className="w-full sm:w-56" items={[{ id: '', label: 'Todas las fechas' }, ...dates.map((day) => ({ id: day, label: shortDate(day) }))]} getItemKey={(item) => item.id} getItemLabel={(item) => item.label} value={date ?? ''} onChange={(value) => onSearch({ fecha: typeof value === 'string' ? value || undefined : undefined, ref: undefined })} />
         <SearchField aria-label="Buscar en facturación" placeholder="Cliente, referencia o factura" className="w-full min-w-0 sm:w-80" value={query ?? ''} onChange={(q) => onSearch({ q: q || undefined, ref: undefined })} />
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(220px,.8fr)_minmax(0,1.65fr)]">
+      <div className="grid items-start gap-4">
         <Card
           variant="flat"
           className="no-print border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
@@ -267,7 +274,8 @@ export function BillingPage({
                 {ready.map((s) => (
                   <li key={s.reference}>
                     <Link
-                      to="/facturacion"
+                      to="/facturacion/$ref"
+                      params={{ ref: s.reference }}
                       search={{ ref: s.reference, q: query, fecha: date }}
                       data-selected={s === selected}
                       aria-current={s === selected ? 'true' : undefined}
@@ -296,18 +304,6 @@ export function BillingPage({
             )}
           </CardContent>
         </Card>
-        {selected ? (
-          <div className="min-w-0">
-            <Review
-              key={selected.reference}
-              service={selected}
-              selectedInvoice={doc}
-              onDocument={onDocument}
-            />
-          </div>
-        ) : (
-          <EmptyBlock title={ready.length ? 'Selecciona un servicio para facturar' : 'No hay servicios con esos filtros'} />
-        )}
       </div>
     </WorkspacePage>
   )
