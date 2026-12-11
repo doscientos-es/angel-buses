@@ -53,7 +53,7 @@ export function InboxPage({
   const createInFlight = useRef(false)
   const result = queryRequests(workspace.services, search)
   const { rows, total } = result
-  const channelFilters = [{ id: '', label: 'Todos los canales' }, ...channels]
+  const channelFilters = [{ id: '', label: 'Todos' }, ...channels]
   const applyOrder = (key: NonNullable<InboxSearch['orden']>) =>
     onSearch({ ...search, ref: undefined, ...nextOrder(search, key) })
   const count = workspace.services.filter((row) => row.stage === 'new').length
@@ -123,7 +123,7 @@ export function InboxPage({
     >
       <div className="queue-toolbar no-print grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <nav
-          className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto pb-0.5"
+          className="grid min-w-0 grid-cols-3 gap-1 sm:flex sm:flex-nowrap sm:overflow-x-auto sm:pb-0.5"
           aria-label="Filtrar solicitudes"
         >
           {filters.map(({ id, label }) => (
@@ -133,7 +133,7 @@ export function InboxPage({
               search={{ ...search, ref: undefined, estado: id, pagina: undefined }}
               aria-current={search.estado === id ? 'true' : undefined}
               className={
-                'flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold ' +
+                'flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold sm:justify-start ' +
                 (search.estado === id
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:bg-muted')
@@ -165,14 +165,14 @@ export function InboxPage({
           <SortField
             state={search}
             options={requestOrders}
-            defaultLabel="Recientes primero"
+            defaultLabel="Recientes"
             onChange={(next) => onSearch({ ...search, ...next, ref: undefined })}
             className="min-w-0 flex-1 min-[1040px]:hidden"
           />
           <SearchField
             aria-label="Buscar solicitudes"
             placeholder="Cliente o referencia"
-            className="w-full min-w-0 sm:w-48"
+            className="order-first w-full min-w-0 sm:order-none sm:w-48"
             value={search.q ?? ''}
             onChange={(q) =>
               onSearch({ ...search, ref: undefined, q: q || undefined, pagina: undefined })
