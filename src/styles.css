@@ -115,8 +115,9 @@ a[href]:focus-visible {
 .torres-mobile-nav {
   padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
 }
+/* Los detalles usan el mismo ancho que el resto del área de trabajo. */
 .workspace-detail {
-  max-width: 54rem;
+  max-width: none;
 }
 .queue-toolbar {
   min-width: 0;
