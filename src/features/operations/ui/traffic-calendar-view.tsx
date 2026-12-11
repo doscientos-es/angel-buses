@@ -166,14 +166,15 @@ function MonthGrid({
             <div
               key={day}
               className={
-                'min-w-0 pb-1 md:min-h-24 ' +
+                'relative min-h-11 min-w-0 md:min-h-24 ' +
                 (outside ? 'bg-muted text-muted-foreground' : 'bg-background')
               }
             >
+              {/* Toda la casilla es el botón del día; los servicios quedan encima como enlaces. */}
               <Button
                 variant="ghost"
                 size="sm"
-                className="focus-visible:ring-ring flex !min-h-11 w-full !min-w-0 items-center !justify-center !gap-0 rounded !px-0.5 !text-xs font-semibold focus-visible:ring-2 md:!justify-start md:!px-2"
+                className="focus-visible:ring-ring hover:bg-primary/[0.06] absolute inset-0 flex !h-full !min-h-0 w-full !min-w-0 items-center !justify-center !gap-0 !rounded-none !px-0.5 !text-xs font-semibold focus-visible:ring-2 focus-visible:ring-inset md:items-start md:!justify-start md:!px-2 md:!pt-2"
                 onPress={() => onDate(day)}
                 aria-pressed={day === selected}
                 aria-current={day === today ? 'date' : undefined}
@@ -202,9 +203,9 @@ function MonthGrid({
                   </span>
                 ) : null}
               </Button>
-              <div className="hidden gap-1 px-1 md:grid">
+              <div className="pointer-events-none relative z-10 hidden gap-1 px-1 pt-10 pb-1 md:grid">
                 {services.slice(0, 2).map((service) => (
-                  <div key={service.reference} className="min-w-0">
+                  <div key={service.reference} className="pointer-events-auto min-w-0">
                     {event(
                       service,
                       'block truncate rounded border-l-2 px-1.5 py-1 text-[11px] font-semibold hover:opacity-80 ' +
@@ -216,14 +217,9 @@ function MonthGrid({
                   </div>
                 ))}
                 {services.length > 2 ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => onDate(day)}
-                    className="text-muted-foreground !min-h-7 w-fit !justify-start !px-1 !text-xs hover:underline"
-                  >
+                  <span className="text-muted-foreground px-1 text-xs">
                     +{services.length - 2} más
-                  </Button>
+                  </span>
                 ) : null}
               </div>
             </div>
