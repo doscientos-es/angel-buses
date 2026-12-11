@@ -9,6 +9,7 @@ export {
 export { TrafficPage } from './ui/traffic-page'
 export { BillingPage } from './ui/billing-page'
 export { DriverPage } from './ui/driver-page'
+export { parseDriverFilter, type DriverFilter } from './domain/driver-agenda'
 export { EmptyBlock, WorkspacePage } from './ui/operation-primitives'
 export { ResourcesPage } from './ui/resources-page'
 export { findStoredDriver } from './infrastructure/local-workspace'

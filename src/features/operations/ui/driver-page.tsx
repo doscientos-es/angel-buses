@@ -1,11 +1,22 @@
 import { Badge, Card, CardContent, SelectField } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
 import { BusFront, CalendarClock, Receipt, Users } from 'lucide-react'
+import { useMemo } from 'react'
 
 import { useDemoAuth } from '@/features/access'
 
 import { useWorkspace } from '../application/workspace'
+import {
+  daysUntilLabel,
+  driverAgenda,
+  driverFilterLabels,
+  driverFilters,
+  isPending,
+  type AgendaNow,
+  type DriverFilter,
+} from '../domain/driver-agenda'
 import { shortDate, type Service } from '../domain/operations'
+import { calendarNowMinutes, calendarToday } from '../domain/traffic-calendar'
 import { EmptyBlock, RouteLabel, TripPin, WorkspacePage } from './operation-primitives'
 import { RouteMapPreview } from './route-map-preview'
 import { ServiceQrButton } from './service-qr'
@@ -14,15 +25,27 @@ function AssignedService({
   service,
   vehicleName,
   canRegisterExpense,
+  isNext,
+  now,
 }: {
   service: Service
   vehicleName?: string
   canRegisterExpense: boolean
+  isNext: boolean
+  now: AgendaNow
 }) {
   const { customer, reference, trip } = service
+  const pending = isPending(service, now)
 
   return (
-    <Card variant="flat" className="border-border bg-background gap-0 rounded-lg border py-0">
+    <Card
+      variant="flat"
+      className={
+        'bg-background gap-0 rounded-lg border py-0 ' +
+        (isNext ? 'border-primary ring-primary/15 ring-2' : 'border-border') +
+        (pending ? '' : ' opacity-75')
+      }
+    >
       <CardContent className="grid gap-3 p-3 min-[900px]:grid-cols-[minmax(0,1.1fr)_minmax(14rem,1fr)] sm:p-4">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex items-start justify-between gap-2">
@@ -30,7 +53,13 @@ function AssignedService({
               <h2 className="text-sm font-bold break-words">{customer}</h2>
               <p className="text-muted-foreground mt-1 text-xs tabular-nums">{reference}</p>
             </div>
-            <Badge variant="success">Publicado</Badge>
+            {isNext ? (
+              <Badge variant="info">Siguiente · {daysUntilLabel(trip.date, now.date)}</Badge>
+            ) : pending ? (
+              <Badge variant="success">Publicado</Badge>
+            ) : (
+              <Badge variant="neutral">Realizado</Badge>
+            )}
           </div>
           <div className="min-w-0 text-sm font-semibold">
             <TripPin>
@@ -70,12 +99,68 @@ function AssignedService({
   )
 }
 
+const emptyTitles: Record<DriverFilter, string> = {
+  next: 'No tienes ningún servicio pendiente',
+  upcoming: 'No tienes servicios pendientes',
+  week: 'No tienes servicios en los próximos 7 días',
+  done: 'Aún no has realizado ningún servicio',
+  all: 'No tienes servicios publicados',
+}
+
+function agendaNow(): AgendaNow {
+  const minutes = calendarNowMinutes()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return { date: calendarToday(), time: pad(Math.floor(minutes / 60)) + ':' + pad(minutes % 60) }
+}
+
+function FilterChips({
+  value,
+  counts,
+  onChange,
+}: {
+  value: DriverFilter
+  counts: Record<DriverFilter, number>
+  onChange: (filter: DriverFilter) => void
+}) {
+  return (
+    <fieldset className="flex flex-wrap gap-2">
+      <legend className="sr-only">Filtrar servicios</legend>
+      {driverFilters.map((id) => (
+        <label
+          key={id}
+          className="border-border text-muted-foreground hover:bg-muted hover:text-foreground has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:focus-visible]:outline-primary inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+        >
+          {/* oxlint-disable-next-line react/forbid-elements -- radio nativo oculto: el chip es su label */}
+          <input
+            type="radio"
+            name="driver-filter"
+            value={id}
+            checked={value === id}
+            onChange={() => onChange(id)}
+            className="sr-only"
+          />
+          {driverFilterLabels[id]}
+          {id === 'next' ? null : (
+            <span className="bg-muted text-muted-foreground rounded-full px-1.5 text-xs tabular-nums">
+              {counts[id]}
+            </span>
+          )}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
 export function DriverPage({
   driverId,
+  filter = 'upcoming',
   onDriver,
+  onFilter,
 }: {
   driverId?: string
+  filter?: DriverFilter
   onDriver: (id: string) => void
+  onFilter: (filter: DriverFilter) => void
 }) {
   const { workspace } = useWorkspace()
   const { drivers: crew, vehicles } = workspace.resources
@@ -83,13 +168,18 @@ export function DriverPage({
   const isDriver = account?.role === 'driver'
   const identity = isDriver ? account.driverId : driverId
   const driver = crew.find((item) => item.id === identity) ?? (isDriver ? undefined : crew[0])
-  const listed = driver
-    ? workspace.services
-        .filter((service) => service.stage === 'published' && service.driverId === driver.id)
-        .sort((a, b) =>
-          (a.trip.date + a.trip.departure).localeCompare(b.trip.date + b.trip.departure),
-        )
+  const now = useMemo(() => agendaNow(), [])
+  const assigned = driver
+    ? workspace.services.filter(
+        (service) => service.stage === 'published' && service.driverId === driver.id,
+      )
     : []
+  const { next, lists } = driverAgenda(assigned, now)
+  const listed = lists[filter]
+  const counts = Object.fromEntries(driverFilters.map((id) => [id, lists[id].length])) as Record<
+    DriverFilter,
+    number
+  >
   const vehicleNames = new Map(vehicles.map(({ id, name }) => [id, name]))
 
   return (
@@ -110,6 +200,7 @@ export function DriverPage({
         ) : null
       }
     >
+      <FilterChips value={filter} counts={counts} onChange={onFilter} />
       <div className="grid min-w-0 gap-2.5">
         {listed.map((service) => (
           <AssignedService
@@ -117,9 +208,11 @@ export function DriverPage({
             service={service}
             vehicleName={service.vehicleId ? vehicleNames.get(service.vehicleId) : undefined}
             canRegisterExpense={isDriver}
+            isNext={service.reference === next?.reference}
+            now={now}
           />
         ))}
-        {!listed.length ? <EmptyBlock title="No tienes servicios publicados" /> : null}
+        {!listed.length ? <EmptyBlock title={emptyTitles[filter]} /> : null}
       </div>
     </WorkspacePage>
   )
