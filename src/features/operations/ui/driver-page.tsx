@@ -138,12 +138,12 @@ function FilterChips({
   onChange: (filter: DriverFilter) => void
 }) {
   return (
-    <fieldset className="-mx-4 flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+    <fieldset className="grid w-full min-w-0 grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-2">
       <legend className="sr-only">Filtrar servicios</legend>
       {driverFilters.map((id) => (
         <label
           key={id}
-          className="border-border text-muted-foreground hover:bg-muted hover:text-foreground has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:focus-visible]:outline-primary inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+          className="border-border text-muted-foreground hover:bg-muted hover:text-foreground has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:focus-visible]:outline-primary inline-flex h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-semibold whitespace-nowrap transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 sm:px-3"
         >
           {/* oxlint-disable-next-line react/forbid-elements -- radio nativo oculto: el chip es su label */}
           <input
@@ -154,7 +154,14 @@ function FilterChips({
             onChange={() => onChange(id)}
             className="sr-only"
           />
-          {driverFilterLabels[id]}
+          {id === 'week' ? (
+            <>
+              <span className="sm:hidden">7 días</span>
+              <span className="max-sm:hidden">{driverFilterLabels[id]}</span>
+            </>
+          ) : (
+            driverFilterLabels[id]
+          )}
           {id === 'next' ? null : (
             <span className="bg-muted text-muted-foreground rounded-full px-1.5 text-xs tabular-nums">
               {counts[id]}
@@ -217,9 +224,10 @@ export function DriverPage({
     <WorkspacePage title="Servicios asignados">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {isAdmin ? (
-          <div className="border-border bg-background flex w-full flex-wrap items-center gap-2 rounded-xl border p-1.5 sm:w-auto">
+          <div className="border-border bg-background grid w-full gap-2 rounded-xl border p-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <SegmentedControl
               aria-label="Ver servicios por"
+              className="grid w-full grid-cols-3 sm:flex sm:w-auto [&>*]:justify-center"
               value={showAll ? 'all' : byVehicle ? 'vehicle' : 'driver'}
               onChange={(value) => {
                 if (value === 'all') onShowAll()

@@ -151,7 +151,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <div id="main-demo" className="workspace-content px-3 pt-3 pb-20 md:px-5 md:pt-4 md:pb-7">
+        <div id="main-demo" className="workspace-content px-3 pt-3 pb-6 md:px-5 md:pt-4 md:pb-7">
           {!persistent ? (
             <p role="status" className="text-muted-foreground mb-4 text-sm">
               Este navegador no guarda los cambios al cerrar.
