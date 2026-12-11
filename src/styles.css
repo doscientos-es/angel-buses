@@ -81,9 +81,10 @@ a[href]:focus-visible {
 .app-nav-link[aria-current='page'] .app-nav-icon {
   color: var(--primary);
 }
+/* Ocupa todo el ancho disponible; el tope solo evita líneas eternas en monitores ultrapanorámicos. */
 .workspace-content {
   width: 100%;
-  max-width: 72rem;
+  max-width: 120rem;
   margin-inline: 0 auto;
 }
 .list-link[data-selected='true'] {
