@@ -7,7 +7,7 @@ import {
   Skeleton,
   toast,
 } from '@doscientos/ui'
-import { Check, FileText } from 'lucide-react'
+import { Check, FileText, LoaderCircle } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import {
@@ -120,16 +120,24 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
                       <>
                         {expense.status === 'pending' ? (
                           <IconButton
-                            label="Aprobar gasto"
+                            label={approving === expense.id ? 'Aprobando gasto…' : 'Aprobar gasto'}
                             size="icon-sm"
                             variant="outline"
                             className="size-10"
                             isPending={approving === expense.id}
-                            pendingLabel="Aprobando…"
                             isDisabled={approving !== null && approving !== expense.id}
                             onPress={() => void approve(expense)}
                           >
-                            <Check size={16} aria-hidden="true" />
+                            {/* Solo un spinner en lugar del tick: el texto no cabe en el botón. */}
+                            {approving === expense.id ? (
+                              <LoaderCircle
+                                size={16}
+                                aria-hidden="true"
+                                className="motion-safe:animate-spin"
+                              />
+                            ) : (
+                              <Check size={16} aria-hidden="true" />
+                            )}
                           </IconButton>
                         ) : null}
                         {/* El detalle va siempre en el extremo derecho, aunque no haya «Aprobar». */}
