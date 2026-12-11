@@ -94,7 +94,7 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
         onChange={onView}
       />
       <ExpenseTotals totals={totals} count={visible.length} />
-      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
         {loading ? (
           <Skeleton className="h-40 w-full" aria-label="Cargando gastos" />
         ) : rows.length ? (
@@ -167,7 +167,7 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
           variant="flat"
           className="border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
         >
-          <CardContent className="grid gap-3 p-4">
+          <CardContent className="grid gap-4 p-4 xl:p-5">
             <div>
               <h2 className="text-sm font-semibold">Gastos acumulados</h2>
               <p className="text-muted-foreground mt-0.5 text-xs">
