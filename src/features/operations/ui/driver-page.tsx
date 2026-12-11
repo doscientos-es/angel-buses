@@ -138,7 +138,7 @@ function FilterChips({
   onChange: (filter: DriverFilter) => void
 }) {
   return (
-    <fieldset className="flex flex-wrap gap-2">
+    <fieldset className="-mx-4 flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
       <legend className="sr-only">Filtrar servicios</legend>
       {driverFilters.map((id) => (
         <label

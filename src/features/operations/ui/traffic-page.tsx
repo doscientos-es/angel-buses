@@ -349,14 +349,15 @@ export function TrafficPage({
           {todaySide === 'after' ? todayPin : null}
         </nav>
       ) : null}
-      <div className="no-print flex min-w-0 flex-wrap items-end gap-2">
+      {/* Móvil: buscador arriba y los filtros de dos en dos; desde sm, en una sola fila. */}
+      <div className="no-print grid min-w-0 grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
         <SelectField
           label="Estado"
           aria-label="Filtrar tráfico por estado"
           className="min-w-0 sm:w-44"
           items={
             [
-              { id: 'all', label: 'Todos los estados' },
+              { id: 'all', label: 'Todos' },
               { id: 'pending', label: 'Pendiente de asignar' },
               { id: 'assigned', label: 'Asignado' },
               { id: 'published', label: 'Publicado' },
@@ -394,7 +395,7 @@ export function TrafficPage({
         <SearchField
           aria-label="Buscar servicios de tráfico"
           placeholder="Cliente, trayecto o vehículo"
-          className="w-full min-w-0 sm:w-56"
+          className="order-first col-span-2 w-full min-w-0 sm:order-none sm:w-56"
           value={search.q ?? ''}
           onChange={(q) => onSearch({ q: q || undefined, ref: undefined, pagina: undefined })}
         />
@@ -404,7 +405,7 @@ export function TrafficPage({
             options={trafficOrders}
             defaultLabel="Hora de salida"
             onChange={onSearch}
-            className="min-w-0 lg:hidden"
+            className="col-span-2 min-w-0 sm:w-44 lg:hidden"
           />
         ) : null}
       </div>

@@ -353,11 +353,11 @@ function ServiceTable({
 }
 
 const kindItems = [
-  { id: '', label: 'Todos los tipos' },
+  { id: '', label: 'Todos' },
   ...Object.entries(invoiceLabels).map(([id, label]) => ({ id, label })),
 ]
 const statusItems = [
-  { id: '', label: 'Todos los estados' },
+  { id: '', label: 'Todos' },
   { id: 'pending', label: 'Por facturar' },
   { id: 'invoiced', label: 'Facturado' },
 ]
@@ -388,7 +388,7 @@ function BillingFilters({
         label="Fecha del servicio"
         className="min-w-0 flex-1 sm:w-40 sm:flex-none"
         items={[
-          { id: '', label: 'Todas las fechas' },
+          { id: '', label: 'Todas' },
           ...dates.map((day) => ({ id: day, label: shortDate(day) })),
         ]}
         getItemKey={(item) => item.id}

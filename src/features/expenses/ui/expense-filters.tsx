@@ -121,12 +121,13 @@ export function ExpenseFilterBar({
   }[]
 
   return (
-    <FilterBar className="grid min-w-0 justify-start gap-2">
-      <FilterGroup className="flex min-w-0 flex-wrap items-end gap-2">
+    <FilterBar className="grid min-w-0 grid-cols-1 gap-2">
+      {/* Móvil: buscador a todo el ancho y debajo «Filtros» junto al orden. */}
+      <FilterGroup className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-end gap-2 sm:flex sm:w-auto sm:flex-wrap">
         <SearchField
           aria-label="Buscar gastos"
           placeholder={driverView ? 'Descripción o servicio' : 'Gasto o conductor'}
-          className="min-w-[10rem] flex-1 sm:w-56 sm:flex-none"
+          className="col-span-2 w-full min-w-0 sm:w-56"
           value={filters.q ?? ''}
           onChange={(q) => set('q', q || undefined)}
         />
@@ -137,7 +138,7 @@ export function ExpenseFilterBar({
           title="Filtrar gastos"
           className="w-[min(24rem,calc(100vw-1.5rem))]"
           trigger={
-            <Button size="sm" variant="outline" className="shrink-0">
+            <Button size="sm" variant="outline" className="h-9 shrink-0">
               <SlidersHorizontal size={15} aria-hidden="true" /> Filtros
               {chips.length ? ' (' + chips.length + ')' : ''}
             </Button>
@@ -202,7 +203,7 @@ export function ExpenseFilterBar({
             </Button>
           </div>
         </Popover>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <SelectField
             aria-label="Ordenar gastos"
             items={expenseSortOptions}
