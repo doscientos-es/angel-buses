@@ -69,7 +69,7 @@ function Navigation({ mobile }: { mobile?: boolean }) {
           >
             <Icon aria-hidden="true" className="app-nav-icon shrink-0" size={16} />
             <span className="max-w-full truncate">
-              {mobile && to === '/facturacion' ? 'Factura' : name}
+              {mobile && to === '/facturacion' ? 'Facturas' : name}
             </span>
           </Link>
         ))}
