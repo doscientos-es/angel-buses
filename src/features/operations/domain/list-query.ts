@@ -2,7 +2,8 @@ import { isBooked, stageLabels, type Channel, type Service, type Workspace } fro
 import {
   calendarDates,
   calendarToday,
-  parseCalendarDate,
+  isMonthOnly,
+  parseCalendarFecha,
   trafficViews,
   type TrafficView,
 } from './traffic-calendar'
@@ -82,7 +83,7 @@ export function parseTrafficSearch(input: Record<string, unknown>): TrafficSearc
   return {
     ...parseList(input, trafficOrders),
     ref: safeText(input.ref, 32),
-    fecha: parseCalendarDate(input.fecha),
+    fecha: parseCalendarFecha(input.fecha),
     vista: trafficViews.find((item) => item.id === input.vista)?.id,
     conductor: safeText(input.conductor, 80),
     q: safeText(input.q, 160),
@@ -170,7 +171,13 @@ export function queryTraffic(workspace: Workspace, search: TrafficSearch) {
   const booked = workspace.services.filter(isBooked)
   const dates = [...new Set(booked.map((s) => s.trip.date))].sort()
   const focus = booked.find((row) => row.reference === search.ref)
-  const selection = search.fecha ?? focus?.trip.date ?? dates[0] ?? calendarToday()
+  /** Con `fecha=YYYY-MM` se ve el mes sin ningún día elegido. */
+  const picked = !isMonthOnly(search.fecha)
+  const selection =
+    (picked ? search.fecha : search.fecha + '-01') ??
+    focus?.trip.date ??
+    dates[0] ??
+    calendarToday()
   const view = search.vista ?? 'agenda'
   const period = new Set(calendarDates(selection, view))
   const drivers = new Map(workspace.resources.drivers.map((row) => [row.id, row.name]))
@@ -205,7 +212,16 @@ export function queryTraffic(workspace: Workspace, search: TrafficSearch) {
     compare(a.reference, b.reference, false)
   const periodRows = [...rows].sort(chronological)
   rows.sort((a, b) => compare(by(a), by(b), search.dir === 'desc') || chronological(a, b))
-  return { ...paginate(rows, search.pagina), periodRows, booked, dates, selection, focus, view }
+  return {
+    ...paginate(rows, search.pagina),
+    periodRows,
+    booked,
+    dates,
+    selection,
+    picked,
+    focus,
+    view,
+  }
 }
 export function queryResources(workspace: Workspace, kind: ResourceKind, search: ResourcesSearch) {
   const counts = new Map<string, number>()

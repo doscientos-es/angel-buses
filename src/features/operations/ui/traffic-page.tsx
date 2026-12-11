@@ -230,7 +230,7 @@ export function TrafficPage({
 }) {
   const { workspace } = useWorkspace()
   const result = queryTraffic(workspace, search)
-  const { booked, selection, focus, view, periodRows, rows, total } = result
+  const { booked, selection, picked, focus, view, periodRows, rows, total } = result
   const agenda = view === 'agenda'
   const today = calendarToday()
   const strip = agendaStripDates(selection)
@@ -281,7 +281,7 @@ export function TrafficPage({
     return (
       <Link
         to="/trafico"
-        search={{ ...search, ref: row.reference, fecha: selection }}
+        search={{ ...search, ref: row.reference, fecha: picked ? selection : search.fecha }}
         aria-label={
           'Abrir ' + row.customer + ', ' + row.trip.departure + ', ' + stageLabels[row.stage]
         }
@@ -500,6 +500,7 @@ export function TrafficPage({
         <TrafficPeriodView
           rows={periodRows}
           date={selection}
+          picked={picked}
           view={view}
           onDate={pickDate}
           event={serviceLink}

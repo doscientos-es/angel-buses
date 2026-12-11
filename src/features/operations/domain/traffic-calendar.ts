@@ -38,6 +38,12 @@ export function parseCalendarDate(value: unknown): string | undefined {
   const date = utc(value)
   if (Number.isFinite(date.getTime()) && iso(date) === value) return value
 }
+/** `fecha` de la URL: un día (YYYY-MM-DD) o un mes sin día elegido (YYYY-MM). */
+export function parseCalendarFecha(value: unknown): string | undefined {
+  if (typeof value === 'string' && /^(?:19|20)\d{2}-(?:0[1-9]|1[0-2])$/u.test(value)) return value
+  return parseCalendarDate(value)
+}
+export const isMonthOnly = (fecha?: string) => fecha?.length === 7
 export function shiftCalendarDay(date: string, days: number) {
   return iso(new Date(utc(date).getTime() + days * dayMs))
 }
@@ -58,7 +64,7 @@ export function calendarDates(date: string, view: TrafficView) {
 }
 /**
  * Periodo anterior/siguiente. En Mes no se arrastra el día elegido del mes anterior:
- * se cae en hoy si pertenece al mes destino y, si no, en el día 1.
+ * se cae en hoy si pertenece al mes destino y, si no, en el mes sin día elegido (YYYY-MM).
  */
 export function shiftCalendarPeriod(
   date: string,
@@ -70,7 +76,7 @@ export function shiftCalendarPeriod(
   const target = utc(date.slice(0, 7) + '-01')
   target.setUTCMonth(target.getUTCMonth() + offset)
   const month = iso(target).slice(0, 7)
-  return today.slice(0, 7) === month ? today : month + '-01'
+  return today.slice(0, 7) === month ? today : month
 }
 export function periodLabel(date: string, view: TrafficView) {
   const format = view === 'mes' ? headingMonth : headingDay

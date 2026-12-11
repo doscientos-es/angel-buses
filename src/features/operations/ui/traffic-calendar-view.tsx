@@ -94,12 +94,15 @@ function groupDays(rows: Service[]) {
 export function TrafficPeriodView({
   rows,
   date,
+  picked = true,
   view,
   onDate,
   event,
 }: {
   rows: Service[]
   date: string
+  /** `false` cuando se ve un mes sin ningún día elegido. */
+  picked?: boolean
   view: 'dia' | 'semana' | 'mes'
   onDate: (date: string) => void
   event: TrafficEvent
@@ -114,7 +117,7 @@ export function TrafficPeriodView({
     >
       <CardContent className="p-0">
         {view === 'mes' ? (
-          <MonthGrid {...{ days, groups, date, today, onDate, event }} />
+          <MonthGrid {...{ days, groups, date, picked, today, onDate, event }} />
         ) : (
           <TimelineGrid {...{ days, groups, rows, date, today, event }} />
         )}
@@ -127,6 +130,7 @@ function MonthGrid({
   days,
   groups,
   date,
+  picked,
   today,
   onDate,
   event,
@@ -134,10 +138,12 @@ function MonthGrid({
   days: string[]
   groups: Map<string, Service[]>
   date: string
+  picked: boolean
   today: string
   onDate: (date: string) => void
   event: TrafficEvent
 }) {
+  const selected = picked ? date : undefined
   const weekdayNames = days.slice(0, 7).map(shortWeekday)
   const activeRows = groups.get(date) ?? []
   return (
@@ -169,7 +175,7 @@ function MonthGrid({
                 size="sm"
                 className="focus-visible:ring-ring flex !min-h-11 w-full !min-w-0 items-center !justify-center !gap-0 rounded !px-0.5 !text-xs font-semibold focus-visible:ring-2 md:!justify-start md:!px-2"
                 onPress={() => onDate(day)}
-                aria-pressed={day === date}
+                aria-pressed={day === selected}
                 aria-current={day === today ? 'date' : undefined}
                 aria-label={
                   labeledDay(day) +
@@ -181,7 +187,7 @@ function MonthGrid({
                 <span
                   className={
                     'grid size-6 shrink-0 place-items-center rounded-full tabular-nums ' +
-                    (day === date
+                    (day === selected
                       ? 'bg-primary text-primary-foreground'
                       : day === today
                         ? 'bg-accent text-accent-foreground'
@@ -225,8 +231,14 @@ function MonthGrid({
         })}
       </div>
       <div className="border-border border-t p-3">
-        <h3 className="mb-1 text-xs font-semibold first-letter:uppercase">{labeledDay(date)}</h3>
-        {activeRows.length ? (
+        {selected ? (
+          <h3 className="mb-1 text-xs font-semibold first-letter:uppercase">
+            {labeledDay(selected)}
+          </h3>
+        ) : null}
+        {!selected ? (
+          <p className="text-muted-foreground text-xs">Elige un día para ver sus servicios.</p>
+        ) : activeRows.length ? (
           <ul className="divide-border divide-y">
             {activeRows.map((service) => (
               <li key={service.reference} className="min-w-0">

@@ -50,10 +50,10 @@ describe('traffic calendar', () => {
     ])
     expect(calendarDates('2026-12-10', 'mes')).toHaveLength(42)
     expect(calendarDates('2026-12-10', 'mes')[0]).toBe('2026-11-30')
-    expect(shiftCalendarPeriod('2028-01-31', 'mes', 1, '2026-12-11')).toBe('2028-02-01')
+    expect(shiftCalendarPeriod('2028-01-31', 'mes', 1, '2026-12-11')).toBe('2028-02')
     expect(shiftCalendarPeriod('2026-11-18', 'mes', 1, '2026-12-11')).toBe('2026-12-11')
-    expect(shiftCalendarPeriod('2026-12-18', 'mes', -1, '2026-12-11')).toBe('2026-11-01')
-    expect(shiftCalendarPeriod('2026-12-31', 'mes', 1, '2026-12-11')).toBe('2027-01-01')
+    expect(shiftCalendarPeriod('2026-12-18', 'mes', -1, '2026-12-11')).toBe('2026-11')
+    expect(shiftCalendarPeriod('2026-12-31', 'mes', 1, '2026-12-11')).toBe('2027-01')
     expect(parseCalendarDate('2026-02-31')).toBeUndefined()
     expect(parseTrafficSearch({ pagina: '-2', orden: 'x', vista: 'x', fecha: 1 })).toMatchObject({
       pagina: undefined,
@@ -116,5 +116,16 @@ describe('agendaStripDates', () => {
       '2027-01-03',
     ])
     expect(agendaStripDates('2027-01-01')[3]).toBe('2027-01-01')
+  })
+})
+
+describe('mes sin día elegido', () => {
+  const workspace = { services: [], resources: defaultResources } as unknown as Workspace
+  it('acepta fecha=YYYY-MM y no marca ningún día', () => {
+    expect(parseTrafficSearch({ fecha: '2027-01' }).fecha).toBe('2027-01')
+    expect(parseTrafficSearch({ fecha: '2027-13' }).fecha).toBeUndefined()
+    const month = queryTraffic(workspace, { fecha: '2027-01', vista: 'mes' })
+    expect(month).toMatchObject({ selection: '2027-01-01', picked: false })
+    expect(queryTraffic(workspace, { fecha: '2027-01-15', vista: 'mes' }).picked).toBe(true)
   })
 })
