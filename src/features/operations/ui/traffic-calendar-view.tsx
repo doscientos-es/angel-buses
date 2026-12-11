@@ -119,7 +119,7 @@ export function TrafficPeriodView({
         {view === 'mes' ? (
           <MonthGrid {...{ days, groups, date, picked, today, onDate, event }} />
         ) : (
-          <TimelineGrid {...{ days, groups, rows, date, today, event }} />
+          <TimelineGrid {...{ days, groups, rows, today, event }} />
         )}
       </CardContent>
     </Card>
@@ -267,14 +267,12 @@ function TimelineGrid({
   days,
   groups,
   rows,
-  date,
   today,
   event,
 }: {
   days: string[]
   groups: Map<string, Service[]>
   rows: Service[]
-  date: string
   today: string
   event: TrafficEvent
 }) {
