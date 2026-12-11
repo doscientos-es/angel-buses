@@ -144,7 +144,7 @@ export function RequestDetail({ service }: { service: Service }) {
           <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(String(key))}>
             <TabsList
               aria-label="Secciones de la solicitud"
-              className="border-border border-b px-4 sm:px-5"
+              className="mx-4 sm:mx-5"
             >
               <TabsTrigger id="summary">Resumen</TabsTrigger>
               {service.confirmation ? (
