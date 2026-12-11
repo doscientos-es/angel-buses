@@ -1,6 +1,6 @@
 import { Button, Card, CardContent, Dialog, SearchField, SelectField } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, BusFront, Clock3, Sparkles, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BusFront, Clock3, Sparkles, Users } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { canOpen, useDemoAuth } from '@/features/access'
@@ -233,6 +233,35 @@ export function TrafficPage({
   const { booked, selection, focus, view, periodRows, rows, total } = result
   const agenda = view === 'agenda'
   const today = calendarToday()
+  const strip = agendaStripDates(selection)
+  /** Si hoy no entra en la tira, se fija una casilla «Hoy» en el lado hacia el que queda. */
+  const todaySide = strip.includes(today) ? null : today < selection ? 'before' : 'after'
+  const todayCount = booked.filter((row) => row.trip.date === today).length
+  const todayPin = (
+    <Link
+      to="/trafico"
+      search={{ ...search, fecha: today, ref: undefined, pagina: undefined }}
+      aria-label={
+        'Volver a hoy, ' +
+        labeledDay(today) +
+        (todayCount ? ', ' + todayCount + (todayCount === 1 ? ' servicio' : ' servicios') : '')
+      }
+      className="border-border bg-background text-primary hover:bg-muted flex min-h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border text-xs font-semibold transition-colors sm:w-16"
+    >
+      <span className="flex items-center gap-0.5 text-xs font-medium">
+        {todaySide === 'before' ? <ArrowLeft size={12} aria-hidden="true" /> : null}
+        Hoy
+        {todaySide === 'after' ? <ArrowRight size={12} aria-hidden="true" /> : null}
+      </span>
+      <span className="border-primary border-b-2 text-sm font-bold tabular-nums">
+        {Number(today.slice(-2))}
+      </span>
+      <span
+        aria-hidden="true"
+        className={'size-1.5 rounded-full ' + (todayCount ? 'bg-primary' : 'bg-transparent')}
+      />
+    </Link>
+  )
   const serviceCount = new Map<string, number>()
   for (const day of booked.map((row) => row.trip.date))
     serviceCount.set(day, (serviceCount.get(day) ?? 0) + 1)
@@ -271,54 +300,53 @@ export function TrafficPage({
         onView={(vista) => onSearch({ vista, fecha: selection, ref: undefined, pagina: undefined })}
       />
       {agenda ? (
-        <nav
-          className="grid max-w-full min-w-0 grid-cols-7 gap-1"
-          aria-label="Fecha de planificación"
-        >
-          {agendaStripDates(selection).map((day) => {
-            const count = serviceCount.get(day) ?? 0
-            const selected = day === selection
-            const isToday = day === today
-            return (
-              <Link
-                key={day}
-                to="/trafico"
-                search={{ ...search, fecha: day, ref: undefined, pagina: undefined }}
-                aria-current={selected ? 'date' : undefined}
-                aria-label={
-                  (isToday ? 'Hoy, ' : '') +
-                  labeledDay(day) +
-                  (count ? ', ' + count + (count === 1 ? ' servicio' : ' servicios') : '')
-                }
-                className={
-                  'flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border text-xs font-semibold transition-colors ' +
-                  (selected
-                    ? 'border-primary bg-accent text-accent-foreground'
-                    : 'bg-background text-muted-foreground hover:bg-muted border-transparent')
-                }
-              >
-                <span
+        <nav className="flex max-w-full min-w-0 gap-2" aria-label="Fecha de planificación">
+          {todaySide === 'before' ? todayPin : null}
+          <div className="grid min-w-0 flex-1 grid-cols-7 gap-1">
+            {strip.map((day) => {
+              const count = serviceCount.get(day) ?? 0
+              const selected = day === selection
+              const isToday = day === today
+              return (
+                <Link
+                  key={day}
+                  to="/trafico"
+                  search={{ ...search, fecha: day, ref: undefined, pagina: undefined }}
+                  aria-current={selected ? 'date' : undefined}
+                  aria-label={
+                    (isToday ? 'Hoy, ' : '') +
+                    labeledDay(day) +
+                    (count ? ', ' + count + (count === 1 ? ' servicio' : ' servicios') : '')
+                  }
                   className={
-                    'text-xs uppercase ' + (isToday ? 'text-primary font-bold' : 'font-medium')
+                    'flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border text-xs font-semibold transition-colors ' +
+                    (selected
+                      ? 'border-primary bg-accent text-accent-foreground'
+                      : 'bg-background text-muted-foreground hover:bg-muted border-transparent')
                   }
                 >
-                  {isToday ? 'Hoy' : shortWeekday(day)}
-                </span>
-                <span
-                  className={
-                    'grid size-6 place-items-center rounded-full text-sm tabular-nums ' +
-                    (isToday ? 'bg-primary text-primary-foreground' : '')
-                  }
-                >
-                  {Number(day.slice(-2))}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={'size-1.5 rounded-full ' + (count ? 'bg-primary' : 'bg-transparent')}
-                />
-              </Link>
-            )
-          })}
+                  <span
+                    className={'text-xs uppercase ' + (isToday ? 'text-primary' : 'font-medium')}
+                  >
+                    {shortWeekday(day)}
+                  </span>
+                  <span
+                    className={
+                      'text-sm tabular-nums ' +
+                      (isToday ? 'text-primary border-primary border-b-2 font-bold' : '')
+                    }
+                  >
+                    {Number(day.slice(-2))}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={'size-1.5 rounded-full ' + (count ? 'bg-primary' : 'bg-transparent')}
+                  />
+                </Link>
+              )
+            })}
+          </div>
+          {todaySide === 'after' ? todayPin : null}
         </nav>
       ) : null}
       <div className="no-print flex min-w-0 flex-wrap items-end gap-2">
