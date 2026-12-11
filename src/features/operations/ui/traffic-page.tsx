@@ -1,6 +1,6 @@
 import { Button, Card, CardContent, Dialog, SearchField, SelectField } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, BusFront, CalendarDays, Clock3, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, BusFront, Clock3, Sparkles, Users } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { canOpen, useDemoAuth } from '@/features/access'
@@ -15,6 +15,12 @@ import {
   suggestAssignment,
   type Service,
 } from '../domain/operations'
+import {
+  agendaStripDates,
+  calendarToday,
+  labeledDay,
+  shortWeekday,
+} from '../domain/traffic-calendar'
 import { ListPagination, nextOrder, SortControl, SortField } from './operation-list-controls'
 import { EmptyBlock, RouteLabel, StatusBadge, WorkspacePage } from './operation-primitives'
 import { TrafficCalendarNavigation, TrafficPeriodView } from './traffic-calendar-view'
@@ -224,8 +230,12 @@ export function TrafficPage({
 }) {
   const { workspace } = useWorkspace()
   const result = queryTraffic(workspace, search)
-  const { booked, dates, selection, focus, view, periodRows, rows, total } = result
+  const { booked, selection, focus, view, periodRows, rows, total } = result
   const agenda = view === 'agenda'
+  const today = calendarToday()
+  const serviceCount = new Map<string, number>()
+  for (const day of booked.map((row) => row.trip.date))
+    serviceCount.set(day, (serviceCount.get(day) ?? 0) + 1)
   const orderState = { ...search, orden: search.orden ?? 'salida' } as const
   const driverOptions = [
     { id: '', label: 'Todos' },
@@ -260,28 +270,42 @@ export function TrafficPage({
         onDate={pickDate}
         onView={(vista) => onSearch({ vista, fecha: selection, ref: undefined, pagina: undefined })}
       />
-      {agenda && dates.length ? (
+      {agenda ? (
         <nav
-          className="flex max-w-full min-w-0 items-center gap-1 overflow-x-auto"
+          className="grid max-w-full min-w-0 grid-cols-7 gap-1"
           aria-label="Fecha de planificación"
         >
-          <CalendarDays size={16} aria-hidden="true" className="text-muted-foreground shrink-0" />
-          {dates.map((day) => (
-            <Link
-              key={day}
-              to="/trafico"
-              search={{ ...search, fecha: day, ref: undefined, pagina: undefined }}
-              aria-current={day === selection ? 'date' : undefined}
-              className={
-                'min-h-10 shrink-0 rounded-md px-2 py-2 text-xs font-semibold ' +
-                (day === selection
-                  ? 'bg-accent text-accent-foreground'
-                  : 'bg-background text-muted-foreground hover:bg-muted')
-              }
-            >
-              {shortDate(day)}
-            </Link>
-          ))}
+          {agendaStripDates(selection).map((day) => {
+            const count = serviceCount.get(day) ?? 0
+            const selected = day === selection
+            return (
+              <Link
+                key={day}
+                to="/trafico"
+                search={{ ...search, fecha: day, ref: undefined, pagina: undefined }}
+                aria-current={selected ? 'date' : undefined}
+                aria-label={
+                  labeledDay(day) +
+                  (count ? ', ' + count + (count === 1 ? ' servicio' : ' servicios') : '')
+                }
+                className={
+                  'flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border text-xs font-semibold transition-colors ' +
+                  (selected
+                    ? 'border-primary bg-accent text-accent-foreground'
+                    : day === today
+                      ? 'border-primary/40 bg-background text-foreground hover:bg-muted'
+                      : 'bg-background text-muted-foreground hover:bg-muted border-transparent')
+                }
+              >
+                <span className="text-xs font-medium uppercase">{shortWeekday(day)}</span>
+                <span className="text-sm tabular-nums">{Number(day.slice(-2))}</span>
+                <span
+                  aria-hidden="true"
+                  className={'size-1.5 rounded-full ' + (count ? 'bg-primary' : 'bg-transparent')}
+                />
+              </Link>
+            )
+          })}
         </nav>
       ) : null}
       <div className="no-print flex min-w-0 flex-wrap items-end gap-2">

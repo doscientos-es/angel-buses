@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { parseTrafficSearch, queryTraffic } from './list-query'
 import { defaultResources, fallbackTrip, type Service, type Workspace } from './operations'
 import {
+  agendaStripDates,
   calendarDates,
   parseCalendarDate,
   placeTrafficEvents,
@@ -97,5 +98,20 @@ describe('traffic calendar', () => {
     const page = queryTraffic(workspace(rows), { orden: 'cliente', dir: 'desc', pagina: 20 })
     expect(page).toMatchObject({ page: 2, pages: 2, total: 11, first: 11, last: 11 })
     expect(page.rows[0]?.customer).toBe('Cliente 1')
+  })
+})
+
+describe('agendaStripDates', () => {
+  it('centra la selección y se desplaza con ella', () => {
+    expect(agendaStripDates('2026-12-31')).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+    ])
+    expect(agendaStripDates('2027-01-01')[3]).toBe('2027-01-01')
   })
 })

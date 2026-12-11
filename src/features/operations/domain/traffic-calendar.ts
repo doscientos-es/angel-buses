@@ -44,6 +44,11 @@ export function shiftCalendarDay(date: string, days: number) {
 function firstOfWeek(date: string) {
   return shiftCalendarDay(date, -((utc(date).getUTCDay() + 6) % 7))
 }
+/** Tira de días seguidos centrada en `date`: se desplaza con la selección para no perder la marca. */
+export function agendaStripDates(date: string, size = 7) {
+  const before = Math.floor(size / 2)
+  return Array.from({ length: size }, (_, index) => shiftCalendarDay(date, index - before))
+}
 export function calendarDates(date: string, view: TrafficView) {
   if (view === 'agenda' || view === 'dia') return [date]
   const start = firstOfWeek(view === 'mes' ? date.slice(0, 7) + '-01' : date)
