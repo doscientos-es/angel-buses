@@ -29,9 +29,15 @@ type CalendarProps = {
 
 export function TrafficCalendarNavigation({ view, date, onDate, onView }: CalendarProps) {
   return (
+    /* Móvil: vista arriba a todo el ancho y debajo ‹ fecha › con «Hoy» al final. */
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-1">
-        <Button size="sm" variant="outline" onPress={() => onDate(calendarToday())}>
+      <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
+        <Button
+          size="sm"
+          variant="outline"
+          className="order-last h-9 sm:order-none"
+          onPress={() => onDate(calendarToday())}
+        >
           Hoy
         </Button>
         <Button
@@ -43,6 +49,12 @@ export function TrafficCalendarNavigation({ view, date, onDate, onView }: Calend
         >
           <ChevronLeft size={17} aria-hidden="true" />
         </Button>
+        <h2
+          className="min-w-0 flex-1 truncate text-center text-sm font-bold first-letter:uppercase sm:order-last sm:flex-none sm:text-left sm:text-base"
+          aria-live="polite"
+        >
+          {periodLabel(date, view)}
+        </h2>
         <Button
           size="sm"
           variant="ghost"
@@ -52,9 +64,6 @@ export function TrafficCalendarNavigation({ view, date, onDate, onView }: Calend
         >
           <ChevronRight size={17} aria-hidden="true" />
         </Button>
-        <h2 className="text-sm font-bold first-letter:uppercase sm:text-base" aria-live="polite">
-          {periodLabel(date, view)}
-        </h2>
       </div>
       <SegmentedControl
         aria-label="Vista de Tráfico"
@@ -63,7 +72,7 @@ export function TrafficCalendarNavigation({ view, date, onDate, onView }: Calend
           const option = trafficViews.find((item) => item.id === value)
           if (option) onView(option.id)
         }}
-        className="max-w-full"
+        className="order-first grid w-full grid-cols-4 sm:order-none sm:flex sm:w-auto [&>*]:justify-center"
       >
         {trafficViews.map(({ id, label }) => (
           <SegmentedControlItem key={id} value={id}>

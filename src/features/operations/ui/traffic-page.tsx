@@ -246,7 +246,7 @@ export function TrafficPage({
         labeledDay(today) +
         (todayCount ? ', ' + todayCount + (todayCount === 1 ? ' servicio' : ' servicios') : '')
       }
-      className="border-border bg-background text-primary hover:bg-muted flex min-h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border text-xs font-semibold transition-colors sm:w-16"
+      className="border-border bg-background text-primary hover:bg-muted flex min-h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border text-xs font-semibold transition-colors sm:w-16"
     >
       <span className="flex items-center gap-0.5 text-xs font-medium">
         {todaySide === 'before' ? <ArrowLeft size={12} aria-hidden="true" /> : null}
@@ -300,7 +300,7 @@ export function TrafficPage({
         onView={(vista) => onSearch({ vista, fecha: selection, ref: undefined, pagina: undefined })}
       />
       {agenda ? (
-        <nav className="flex max-w-full min-w-0 gap-2" aria-label="Fecha de planificación">
+        <nav className="flex max-w-full min-w-0 gap-1 sm:gap-2" aria-label="Fecha de planificación">
           {todaySide === 'before' ? todayPin : null}
           <div className="grid min-w-0 flex-1 grid-cols-7 gap-1">
             {strip.map((day) => {
