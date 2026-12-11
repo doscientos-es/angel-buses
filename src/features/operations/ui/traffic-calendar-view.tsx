@@ -311,11 +311,8 @@ function TimelineGrid({
                   <span
                     className={
                       'grid size-7 place-items-center rounded-full text-sm font-semibold tabular-nums ' +
-                      (day === today
-                        ? 'bg-primary text-primary-foreground'
-                        : day === date
-                          ? 'bg-accent text-accent-foreground'
-                          : 'text-foreground')
+                      /* Solo se marca hoy: el día elegido no se arrastra al moverse de semana o día. */
+                      (day === today ? 'bg-primary text-primary-foreground' : 'text-foreground')
                     }
                   >
                     {Number(day.slice(-2))}

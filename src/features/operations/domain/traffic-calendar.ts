@@ -63,7 +63,8 @@ export function calendarDates(date: string, view: TrafficView) {
   )
 }
 /**
- * Periodo anterior/siguiente. En Mes no se arrastra el día elegido del mes anterior:
+ * Periodo anterior/siguiente. En Semana se cae en hoy si está en la semana destino y, si no,
+ * en su lunes. En Mes no se arrastra el día elegido del mes anterior:
  * se cae en hoy si pertenece al mes destino y, si no, en el mes sin día elegido (YYYY-MM).
  */
 export function shiftCalendarPeriod(
@@ -72,7 +73,11 @@ export function shiftCalendarPeriod(
   offset: -1 | 1,
   today = calendarToday(),
 ) {
-  if (view !== 'mes') return shiftCalendarDay(date, view === 'semana' ? 7 * offset : offset)
+  if (view === 'semana') {
+    const target = shiftCalendarDay(date, 7 * offset)
+    return firstOfWeek(target) === firstOfWeek(today) ? today : firstOfWeek(target)
+  }
+  if (view !== 'mes') return shiftCalendarDay(date, offset)
   const target = utc(date.slice(0, 7) + '-01')
   target.setUTCMonth(target.getUTCMonth() + offset)
   const month = iso(target).slice(0, 7)
