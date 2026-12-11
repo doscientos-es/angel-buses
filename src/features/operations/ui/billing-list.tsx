@@ -193,13 +193,13 @@ function InvoiceTable({
           </thead>
           <tbody className="divide-border divide-y">
             {slice.rows.map((row) => (
-              <tr key={row.id} className="hover:bg-muted/30">
+              <tr key={row.id} className="hover:bg-muted/50 relative cursor-pointer">
                 <td className="px-3 py-1.5">
                   <Link
                     to="/facturacion/$ref"
                     params={{ ref: row.reference }}
                     search={{ ...search, ref: undefined, doc: row.id, tab: 'facturas' }}
-                    className="focus-visible:ring-ring text-primary inline-flex min-h-9 items-center rounded-sm font-semibold break-all tabular-nums focus-visible:ring-2 focus-visible:outline-none"
+                    className="focus-visible:ring-ring text-primary inline-flex min-h-9 items-center rounded-sm font-semibold break-all tabular-nums before:absolute before:inset-0 before:content-[''] focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {row.id}
                   </Link>
@@ -304,13 +304,13 @@ function ServiceTable({
             {slice.rows.map((service) => {
               const pending = billingStatus(service) === 'pending'
               return (
-                <tr key={service.reference} className="hover:bg-muted/30">
+                <tr key={service.reference} className="hover:bg-muted/50 relative cursor-pointer">
                   <td className="px-3 py-1.5">
                     <Link
                       to="/facturacion/$ref"
                       params={{ ref: service.reference }}
                       search={{ ...search, ref: undefined, doc: undefined, tab: 'servicios' }}
-                      className="focus-visible:ring-ring hover:text-primary inline-grid min-h-9 content-center gap-0.5 rounded-sm break-words focus-visible:ring-2 focus-visible:outline-none"
+                      className="focus-visible:ring-ring hover:text-primary inline-grid min-h-9 content-center gap-0.5 rounded-sm break-words before:absolute before:inset-0 before:content-[''] focus-visible:ring-2 focus-visible:outline-none"
                       aria-current={search.ref === service.reference ? 'true' : undefined}
                     >
                       <strong className="text-[13px] font-semibold">{service.customer}</strong>
