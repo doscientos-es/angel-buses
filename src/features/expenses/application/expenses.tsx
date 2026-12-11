@@ -23,6 +23,8 @@ type API = {
   persistent: boolean
   create: (input: NewExpense) => Expense
   review: (id: string, decision: ReviewDecision) => void
+  /** Deshace una aprobación o un rechazo: el gasto vuelve a quedar pendiente. */
+  reopen: (id: string) => void
   reset: () => void
 }
 const ExpensesContext = createContext<API | null>(null)
@@ -107,6 +109,15 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     }
     persist(current.current.map((e) => (e === old ? next : e)))
   }
+  function reopen(id: string) {
+    if (account?.role !== 'admin') throw new Error('Solo administración puede validar gastos.')
+    const old = current.current.find((e) => e.id === id)
+    if (!old) throw new Error('No se encontró el gasto.')
+    if (old.status === 'pending') return
+    const { rejectionReason: _reason, reviewedAt: _at, reviewedBy: _by, ...rest } = old
+    const next: Expense = { ...rest, status: 'pending' }
+    persist(current.current.map((e) => (e === old ? next : e)))
+  }
   function reset() {
     if (account?.role !== 'admin') return
     try {
@@ -127,7 +138,9 @@ export function ExpensesProvider({ children }: { children: ReactNode }) {
     [all, account],
   )
   return (
-    <ExpensesContext.Provider value={{ expenses, loading, persistent, create, review, reset }}>
+    <ExpensesContext.Provider
+      value={{ expenses, loading, persistent, create, review, reopen, reset }}
+    >
       {children}
     </ExpensesContext.Provider>
   )
