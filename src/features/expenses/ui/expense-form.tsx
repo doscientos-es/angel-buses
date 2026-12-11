@@ -102,13 +102,13 @@ function ExpenseFormBody({
       />
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-medium">Categoría</legend>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <div className="flex flex-wrap gap-2">
           {categories.map((id) => {
             const Icon = categoryIcons[id]
             return (
               <label
                 key={id}
-                className="border-border has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:focus-visible]:outline-primary flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border px-1 text-center text-xs font-semibold has-[:focus-visible]:outline-2"
+                className="border-border text-muted-foreground hover:bg-muted hover:text-foreground has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:focus-visible]:outline-primary inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
               >
                 <input
                   type="radio"
@@ -118,7 +118,7 @@ function ExpenseFormBody({
                   onChange={() => setCategory(id)}
                   className="sr-only"
                 />
-                <Icon size={20} aria-hidden="true" />
+                <Icon size={15} aria-hidden="true" />
                 {categoryLabels[id]}
               </label>
             )
