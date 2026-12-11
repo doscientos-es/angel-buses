@@ -8,6 +8,7 @@ import { useWorkspace } from '../application/workspace'
 import { shortDate, type Service } from '../domain/operations'
 import { EmptyBlock, RouteLabel, TripPin, WorkspacePage } from './operation-primitives'
 import { RouteMapPreview } from './route-map-preview'
+import { ServiceQrButton } from './service-qr'
 
 function AssignedService({
   service,
@@ -50,15 +51,18 @@ function AssignedService({
               <Users size={14} aria-hidden="true" /> {trip.passengers} viajeros
             </li>
           </ul>
-          {canRegisterExpense ? (
-            <Link
-              to="/gastos"
-              search={{ servicio: reference }}
-              className="text-primary hover:bg-muted focus-visible:ring-ring -ml-2 inline-flex min-h-10 items-center gap-1.5 self-start rounded px-2 text-xs font-semibold focus-visible:ring-2"
-            >
-              <Receipt size={15} aria-hidden="true" /> Registrar gasto
-            </Link>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-x-4">
+            <ServiceQrButton reference={reference} />
+            {canRegisterExpense ? (
+              <Link
+                to="/gastos"
+                search={{ servicio: reference }}
+                className="text-primary hover:bg-muted focus-visible:ring-ring inline-flex min-h-10 items-center gap-1.5 rounded px-2 text-xs font-semibold focus-visible:ring-2"
+              >
+                <Receipt size={15} aria-hidden="true" /> Registrar gasto
+              </Link>
+            ) : null}
+          </div>
         </div>
         <RouteMapPreview trip={trip} />
       </CardContent>
