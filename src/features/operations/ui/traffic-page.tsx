@@ -278,6 +278,7 @@ export function TrafficPage({
           {agendaStripDates(selection).map((day) => {
             const count = serviceCount.get(day) ?? 0
             const selected = day === selection
+            const isToday = day === today
             return (
               <Link
                 key={day}
@@ -285,6 +286,7 @@ export function TrafficPage({
                 search={{ ...search, fecha: day, ref: undefined, pagina: undefined }}
                 aria-current={selected ? 'date' : undefined}
                 aria-label={
+                  (isToday ? 'Hoy, ' : '') +
                   labeledDay(day) +
                   (count ? ', ' + count + (count === 1 ? ' servicio' : ' servicios') : '')
                 }
@@ -292,13 +294,24 @@ export function TrafficPage({
                   'flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border text-xs font-semibold transition-colors ' +
                   (selected
                     ? 'border-primary bg-accent text-accent-foreground'
-                    : day === today
-                      ? 'border-primary/40 bg-background text-foreground hover:bg-muted'
-                      : 'bg-background text-muted-foreground hover:bg-muted border-transparent')
+                    : 'bg-background text-muted-foreground hover:bg-muted border-transparent')
                 }
               >
-                <span className="text-xs font-medium uppercase">{shortWeekday(day)}</span>
-                <span className="text-sm tabular-nums">{Number(day.slice(-2))}</span>
+                <span
+                  className={
+                    'text-xs uppercase ' + (isToday ? 'text-primary font-bold' : 'font-medium')
+                  }
+                >
+                  {isToday ? 'Hoy' : shortWeekday(day)}
+                </span>
+                <span
+                  className={
+                    'grid size-6 place-items-center rounded-full text-sm tabular-nums ' +
+                    (isToday ? 'bg-primary text-primary-foreground' : '')
+                  }
+                >
+                  {Number(day.slice(-2))}
+                </span>
                 <span
                   aria-hidden="true"
                   className={'size-1.5 rounded-full ' + (count ? 'bg-primary' : 'bg-transparent')}

@@ -49,19 +49,6 @@ export function agendaStripDates(date: string, size = 7) {
   const before = Math.floor(size / 2)
   return Array.from({ length: size }, (_, index) => shiftCalendarDay(date, index - before))
 }
-/** Días que se ven a la vez en cada vista (en Mes, solo los del mes mostrado). */
-export function visibleCalendarDays(date: string, view: TrafficView) {
-  if (view === 'agenda') return agendaStripDates(date)
-  const days = calendarDates(date, view)
-  return view === 'mes' ? days.filter((day) => day.slice(0, 7) === date.slice(0, 7)) : days
-}
-/** Dónde queda hoy respecto a lo visible: `null` si se ve, si no antes o después. */
-export function todayDirection(date: string, view: TrafficView, today: string) {
-  const days = visibleCalendarDays(date, view)
-  if (days.includes(today)) return null
-  return today < (days[0] ?? date) ? 'before' : 'after'
-}
-export const shortDayLabel = (date: string) => headingWeek.format(utc(date))
 export function calendarDates(date: string, view: TrafficView) {
   if (view === 'agenda' || view === 'dia') return [date]
   const start = firstOfWeek(view === 'mes' ? date.slice(0, 7) + '-01' : date)
