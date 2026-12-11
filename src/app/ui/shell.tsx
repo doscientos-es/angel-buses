@@ -12,7 +12,6 @@ import {
 } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
 import {
-  BusFront,
   CalendarDays,
   ChevronsUpDown,
   FileText,
@@ -37,31 +36,13 @@ const sections = [
   { to: '/recursos', name: 'Recursos', icon: UsersRound },
 ] as const
 
-function Brand({
-  home,
-  withMark = false,
-}: {
-  home: (typeof sections)[number]['to']
-  withMark?: boolean
-}) {
+function Brand({ home }: { home: (typeof sections)[number]['to'] }) {
   return (
     <Link
       to={home}
-      className="text-foreground focus-visible:ring-ring flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2"
+      className="text-foreground block rounded-md text-lg font-extrabold tracking-tighter"
     >
-      {withMark ? (
-        <span className="bg-primary text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg shadow-sm">
-          <BusFront size={17} aria-hidden="true" />
-        </span>
-      ) : null}
-      <span className="grid leading-tight">
-        <span className="text-lg font-extrabold tracking-tighter">Torres Bus</span>
-        {withMark ? (
-          <span className="text-muted-foreground text-[11px] font-medium whitespace-nowrap">
-            Panel de operaciones
-          </span>
-        ) : null}
-      </span>
+      Torres Bus
     </Link>
   )
 }
@@ -113,8 +94,8 @@ export function Shell({ children }: { children: ReactNode }) {
         Saltar al contenido
       </a>
       <AppShellSidebar className="torres-sidebar no-print border-border bg-background hidden min-h-0 w-[216px] shrink-0 border-r md:flex">
-        <AppShellSidebarHeader className="shrink-0 px-4 pt-5 pb-4">
-          <Brand home={account.home} withMark />
+        <AppShellSidebarHeader className="shrink-0 px-4 pt-4 pb-3">
+          <Brand home={account.home} />
         </AppShellSidebarHeader>
         <AppShellSidebarContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3">
           <p className="text-muted-foreground mb-1.5 px-3 text-[11px] font-semibold tracking-wider uppercase">

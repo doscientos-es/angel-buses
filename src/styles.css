@@ -84,17 +84,6 @@ a[href]:focus-visible {
 .app-nav-link-side[aria-current='page'] {
   font-weight: 600;
 }
-/* Barra lateral: indicador a la izquierda del módulo activo. */
-.app-nav-link-side[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  left: -0.75rem;
-  top: 0.5rem;
-  bottom: 0.5rem;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--primary);
-}
 /* Ocupa todo el ancho disponible; el tope solo evita líneas eternas en monitores ultrapanorámicos. */
 .workspace-content {
   width: 100%;
