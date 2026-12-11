@@ -50,7 +50,10 @@ describe('traffic calendar', () => {
     ])
     expect(calendarDates('2026-12-10', 'mes')).toHaveLength(42)
     expect(calendarDates('2026-12-10', 'mes')[0]).toBe('2026-11-30')
-    expect(shiftCalendarPeriod('2028-01-31', 'mes', 1)).toBe('2028-02-29')
+    expect(shiftCalendarPeriod('2028-01-31', 'mes', 1, '2026-12-11')).toBe('2028-02-01')
+    expect(shiftCalendarPeriod('2026-11-18', 'mes', 1, '2026-12-11')).toBe('2026-12-11')
+    expect(shiftCalendarPeriod('2026-12-18', 'mes', -1, '2026-12-11')).toBe('2026-11-01')
+    expect(shiftCalendarPeriod('2026-12-31', 'mes', 1, '2026-12-11')).toBe('2027-01-01')
     expect(parseCalendarDate('2026-02-31')).toBeUndefined()
     expect(parseTrafficSearch({ pagina: '-2', orden: 'x', vista: 'x', fecha: 1 })).toMatchObject({
       pagina: undefined,

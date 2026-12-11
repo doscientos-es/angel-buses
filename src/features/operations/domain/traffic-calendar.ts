@@ -56,13 +56,21 @@ export function calendarDates(date: string, view: TrafficView) {
     shiftCalendarDay(start, index),
   )
 }
-export function shiftCalendarPeriod(date: string, view: TrafficView, offset: -1 | 1) {
+/**
+ * Periodo anterior/siguiente. En Mes no se arrastra el día elegido del mes anterior:
+ * se cae en hoy si pertenece al mes destino y, si no, en el día 1.
+ */
+export function shiftCalendarPeriod(
+  date: string,
+  view: TrafficView,
+  offset: -1 | 1,
+  today = calendarToday(),
+) {
   if (view !== 'mes') return shiftCalendarDay(date, view === 'semana' ? 7 * offset : offset)
   const target = utc(date.slice(0, 7) + '-01')
   target.setUTCMonth(target.getUTCMonth() + offset)
-  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
-  target.setUTCDate(Math.min(last, utc(date).getUTCDate()))
-  return iso(target)
+  const month = iso(target).slice(0, 7)
+  return today.slice(0, 7) === month ? today : month + '-01'
 }
 export function periodLabel(date: string, view: TrafficView) {
   const format = view === 'mes' ? headingMonth : headingDay
