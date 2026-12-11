@@ -1,5 +1,5 @@
 import { Button, Card, CardContent, SegmentedControl, SegmentedControlItem } from '@doscientos/ui'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { stageLabels, type Service } from '../domain/operations'
@@ -12,7 +12,9 @@ import {
   periodLabel,
   placeTrafficEvents,
   shiftCalendarPeriod,
+  shortDayLabel,
   shortWeekday,
+  todayDirection,
   trafficViews,
   visibleTrafficHours,
   type TrafficView,
@@ -28,6 +30,8 @@ type CalendarProps = {
 }
 
 export function TrafficCalendarNavigation({ view, date, onDate, onView }: CalendarProps) {
+  const today = calendarToday()
+  const direction = todayDirection(date, view, today)
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-1">
@@ -55,6 +59,19 @@ export function TrafficCalendarNavigation({ view, date, onDate, onView }: Calend
         <h2 className="text-sm font-bold first-letter:uppercase sm:text-base" aria-live="polite">
           {periodLabel(date, view)}
         </h2>
+        {direction ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={() => onDate(today)}
+            aria-label={'Volver a hoy, ' + labeledDay(today)}
+            className="border-primary/30 bg-accent text-accent-foreground hover:bg-secondary ml-1 !min-h-8 gap-1 rounded-full border !px-2.5 !text-xs font-semibold"
+          >
+            {direction === 'before' ? <ArrowLeft size={13} aria-hidden="true" /> : null}
+            Hoy · {shortDayLabel(today)}
+            {direction === 'after' ? <ArrowRight size={13} aria-hidden="true" /> : null}
+          </Button>
+        ) : null}
       </div>
       <SegmentedControl
         aria-label="Vista de Tráfico"

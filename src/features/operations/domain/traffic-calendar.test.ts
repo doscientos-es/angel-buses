@@ -8,6 +8,7 @@ import {
   parseCalendarDate,
   placeTrafficEvents,
   shiftCalendarPeriod,
+  todayDirection,
 } from './traffic-calendar'
 
 function service(
@@ -113,5 +114,21 @@ describe('agendaStripDates', () => {
       '2027-01-03',
     ])
     expect(agendaStripDates('2027-01-01')[3]).toBe('2027-01-01')
+  })
+})
+
+describe('todayDirection', () => {
+  const today = '2026-12-11'
+  it('es null mientras hoy se ve', () => {
+    expect(todayDirection('2026-12-13', 'agenda', today)).toBeNull()
+    expect(todayDirection('2026-12-09', 'semana', today)).toBeNull()
+    expect(todayDirection('2026-12-28', 'mes', today)).toBeNull()
+  })
+  it('indica si hoy queda antes o después', () => {
+    expect(todayDirection('2026-12-15', 'agenda', today)).toBe('before')
+    expect(todayDirection('2026-12-07', 'agenda', today)).toBe('after')
+    expect(todayDirection('2026-12-12', 'dia', today)).toBe('before')
+    expect(todayDirection('2026-11-30', 'semana', today)).toBe('after')
+    expect(todayDirection('2027-01-04', 'mes', today)).toBe('before')
   })
 })
