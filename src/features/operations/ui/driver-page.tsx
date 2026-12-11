@@ -207,11 +207,10 @@ export function DriverPage({
   const vehicleNames = new Map(vehicles.map(({ id, name }) => [id, name]))
 
   return (
-    <WorkspacePage
-      title="Servicios asignados"
-      actions={
-        isAdmin ? (
-          <div className="flex flex-wrap items-end gap-2">
+    <WorkspacePage title="Servicios asignados">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {isAdmin ? (
+          <div className="border-border bg-background flex w-full flex-wrap items-center gap-2 rounded-xl border p-1.5 sm:w-auto">
             <SegmentedControl
               aria-label="Ver servicios por"
               value={byVehicle ? 'vehicle' : 'driver'}
@@ -225,7 +224,8 @@ export function DriverPage({
             </SegmentedControl>
             {vehicle ? (
               <SelectField
-                label="Vehículo"
+                className="w-full sm:w-64"
+                aria-label="Vehículo"
                 items={vehicles}
                 getItemKey={(item) => item.id}
                 getItemLabel={(item) => item.name + ' · ' + item.plate}
@@ -236,7 +236,8 @@ export function DriverPage({
               />
             ) : (
               <SelectField
-                label="Conductor"
+                className="w-full sm:w-64"
+                aria-label="Conductor"
                 items={crew}
                 getItemKey={(item) => item.id}
                 getItemLabel={(item) => item.name}
@@ -247,10 +248,9 @@ export function DriverPage({
               />
             )}
           </div>
-        ) : null
-      }
-    >
-      <FilterChips value={filter} counts={counts} onChange={onFilter} />
+        ) : null}
+        <FilterChips value={filter} counts={counts} onChange={onFilter} />
+      </div>
       <div className="grid min-w-0 gap-2.5">
         {listed.map((service) => (
           <AssignedService
