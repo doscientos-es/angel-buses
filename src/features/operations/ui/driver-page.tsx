@@ -172,6 +172,7 @@ export function DriverPage({
   filter = 'upcoming',
   onDriver,
   onVehicle,
+  onShowAll,
   onFilter,
 }: {
   driverId?: string
@@ -180,6 +181,8 @@ export function DriverPage({
   filter?: DriverFilter
   onDriver: (id: string) => void
   onVehicle: (id: string) => void
+  /** Solo administración: vuelve a la vista de todos los servicios. */
+  onShowAll: () => void
   onFilter: (filter: DriverFilter) => void
 }) {
   const { workspace } = useWorkspace()
@@ -190,12 +193,16 @@ export function DriverPage({
   const isAdmin = account?.role === 'admin'
   const vehicle = isAdmin ? vehicles.find((item) => item.id === vehicleId) : undefined
   const byVehicle = Boolean(vehicle)
-  const driver = crew.find((item) => item.id === identity) ?? (isDriver ? undefined : crew[0])
+  const picked = crew.find((item) => item.id === identity)
+  // Administración ve por defecto los servicios de todos; otros perfiles, un conductor.
+  const showAll = isAdmin && !vehicle && !picked
+  const driver = picked ?? (isDriver || showAll ? undefined : crew[0])
   const now = useMemo(() => agendaNow(), [])
   const assigned = workspace.services.filter(
     (service) =>
       service.stage === 'published' &&
-      (vehicle ? service.vehicleId === vehicle.id : !!driver && service.driverId === driver.id),
+      (showAll ||
+        (vehicle ? service.vehicleId === vehicle.id : !!driver && service.driverId === driver.id)),
   )
   const driverNames = new Map(crew.map(({ id, name }) => [id, name]))
   const { next, lists } = driverAgenda(assigned, now)
@@ -213,16 +220,18 @@ export function DriverPage({
           <div className="border-border bg-background flex w-full flex-wrap items-center gap-2 rounded-xl border p-1.5 sm:w-auto">
             <SegmentedControl
               aria-label="Ver servicios por"
-              value={byVehicle ? 'vehicle' : 'driver'}
+              value={showAll ? 'all' : byVehicle ? 'vehicle' : 'driver'}
               onChange={(value) => {
+                if (value === 'all') onShowAll()
                 if (value === 'vehicle' && !byVehicle && vehicles[0]) onVehicle(vehicles[0].id)
-                if (value === 'driver' && byVehicle) onDriver(driver?.id ?? crew[0]?.id ?? '')
+                if (value === 'driver' && (byVehicle || showAll)) onDriver(crew[0]?.id ?? '')
               }}
             >
+              <SegmentedControlItem value="all">Todos</SegmentedControlItem>
               <SegmentedControlItem value="driver">Conductor</SegmentedControlItem>
               <SegmentedControlItem value="vehicle">Vehículo</SegmentedControlItem>
             </SegmentedControl>
-            {vehicle ? (
+            {showAll ? null : vehicle ? (
               <SelectField
                 className="w-full sm:w-64"
                 aria-label="Vehículo"
@@ -260,7 +269,9 @@ export function DriverPage({
               !byVehicle && service.vehicleId ? vehicleNames.get(service.vehicleId) : undefined
             }
             driverName={
-              byVehicle && service.driverId ? driverNames.get(service.driverId) : undefined
+              (byVehicle || showAll) && service.driverId
+                ? driverNames.get(service.driverId)
+                : undefined
             }
             canRegisterExpense={isDriver}
             isNext={service.reference === next?.reference}

@@ -31,6 +31,12 @@ function DriverRoute() {
           replace: true,
         })
       }}
+      onShowAll={() => {
+        void navigate({
+          search: (prev) => ({ ...prev, conductor: undefined, vehiculo: undefined }),
+          replace: true,
+        })
+      }}
       onFilter={(next) => {
         void navigate({ search: (prev) => ({ ...prev, filtro: next }), replace: true })
       }}
