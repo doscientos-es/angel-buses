@@ -11,7 +11,17 @@ import {
   toast,
 } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Check, Mail, Printer, Send, X } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  Globe2,
+  Mail,
+  MessageCircle,
+  Phone,
+  Printer,
+  Send,
+  X,
+} from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { canOpen, useDemoAuth } from '@/features/access'
@@ -26,6 +36,63 @@ import { QuotePrint } from './quote-print'
 import { RequestManageActions } from './request-manage'
 import { TripEditor } from './trip-editor'
 
+const channelIcons = { Correo: Mail, WhatsApp: MessageCircle, Web: Globe2, Teléfono: Phone }
+
+/** Panel lateral con los datos clave y la actividad, siempre a la vista. */
+function RequestAside({ service }: { service: Service }) {
+  const { trip } = service
+  const rows: [string, string][] = [
+    ['Referencia', service.reference],
+    ['Canal', service.channel],
+    ['Recibida', service.received],
+    ['Fecha del viaje', trip.date ? shortDate(trip.date) : '—'],
+    ['Horario', trip.departure ? trip.departure + (trip.arrival ? '–' + trip.arrival : '') : '—'],
+    ['Viajeros', trip.passengers ? String(trip.passengers) : '—'],
+    ['Importe', service.quoteCents ? money(service.quoteCents) : '—'],
+  ]
+  return (
+    <aside className="no-print grid min-w-0 content-start gap-3">
+      <Card variant="flat" className="border-border bg-background gap-0 rounded-xl border py-0">
+        <CardContent className="grid gap-3 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Datos</h3>
+            <StatusBadge stage={service.stage} />
+          </div>
+          <dl className="grid gap-2 text-xs">
+            {rows.map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-3">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="text-right font-medium tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {trip.origin && trip.destination ? (
+            <p className="border-border border-t pt-3 text-xs font-semibold">
+              <RouteLabel trip={trip} />
+            </p>
+          ) : null}
+        </CardContent>
+      </Card>
+      <Card variant="flat" className="border-border bg-background gap-0 rounded-xl border py-0">
+        <CardContent className="grid gap-3 p-4">
+          <h3 className="text-sm font-semibold">Actividad</h3>
+          <ol className="grid gap-2.5" aria-label="Actividad reciente">
+            {service.events.slice(0, 6).map((event, index) => (
+              <li
+                key={event.date + String(index)}
+                className="border-border border-l-2 pl-3 text-xs leading-5"
+              >
+                <p className="font-medium">{event.title}</p>
+                <p className="text-muted-foreground">{event.date}</p>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
+    </aside>
+  )
+}
+
 export function RequestDetail({ service }: { service: Service }) {
   const booked = isBooked(service)
   const { account } = useDemoAuth()
@@ -37,6 +104,7 @@ export function RequestDetail({ service }: { service: Service }) {
   const [payment, setPayment] = useState<number | null>(null)
   const paymentSubmitted = useRef(false)
   const quote = service.quoteCents ?? 0
+  const ChannelIcon = channelIcons[service.channel]
 
   function savePayment(event: FormEvent<HTMLFormElement>) {
     if (payment === null || paymentSubmitted.current) return
@@ -55,7 +123,7 @@ export function RequestDetail({ service }: { service: Service }) {
     })
   }
   return (
-    <div className="min-w-0">
+    <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <Card
         variant="flat"
         className="no-print border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
@@ -76,7 +144,7 @@ export function RequestDetail({ service }: { service: Service }) {
           <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(String(key))}>
             <TabsList
               aria-label="Secciones de la solicitud"
-              className="border-border border-b px-4 sm:px-5"
+              className="mx-4 sm:mx-5"
             >
               <TabsTrigger id="summary">Resumen</TabsTrigger>
               {service.confirmation ? (
@@ -91,7 +159,7 @@ export function RequestDetail({ service }: { service: Service }) {
                   className="bg-muted/70 mx-4 mb-3 rounded-lg p-3 sm:mx-5"
                 >
                   <p className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs font-medium">
-                    <Mail size={14} aria-hidden="true" />
+                    <ChannelIcon size={14} aria-hidden="true" />
                     {service.channel} <span aria-hidden="true">·</span> {service.received}
                   </p>
                   <p className="text-sm leading-6 wrap-anywhere whitespace-pre-line">
@@ -329,6 +397,7 @@ export function RequestDetail({ service }: { service: Service }) {
           ) : null}
         </FormDialog>
       </Card>
+      <RequestAside service={service} />
       <QuotePrint service={service} />
     </div>
   )

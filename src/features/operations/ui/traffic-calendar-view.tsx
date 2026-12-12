@@ -29,9 +29,15 @@ type CalendarProps = {
 
 export function TrafficCalendarNavigation({ view, date, onDate, onView }: CalendarProps) {
   return (
+    /* Móvil: vista arriba a todo el ancho y debajo ‹ fecha › con «Hoy» al final. */
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-1">
-        <Button size="sm" variant="outline" onPress={() => onDate(calendarToday())}>
+      <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
+        <Button
+          size="sm"
+          variant="outline"
+          className="order-last h-9 sm:order-none"
+          onPress={() => onDate(calendarToday())}
+        >
           Hoy
         </Button>
         <Button
@@ -43,6 +49,12 @@ export function TrafficCalendarNavigation({ view, date, onDate, onView }: Calend
         >
           <ChevronLeft size={17} aria-hidden="true" />
         </Button>
+        <h2
+          className="min-w-0 flex-1 truncate text-center text-sm font-bold first-letter:uppercase sm:order-last sm:flex-none sm:text-left sm:text-base"
+          aria-live="polite"
+        >
+          {periodLabel(date, view)}
+        </h2>
         <Button
           size="sm"
           variant="ghost"
@@ -52,9 +64,6 @@ export function TrafficCalendarNavigation({ view, date, onDate, onView }: Calend
         >
           <ChevronRight size={17} aria-hidden="true" />
         </Button>
-        <h2 className="text-sm font-bold first-letter:uppercase sm:text-base" aria-live="polite">
-          {periodLabel(date, view)}
-        </h2>
       </div>
       <SegmentedControl
         aria-label="Vista de Tráfico"
@@ -63,7 +72,7 @@ export function TrafficCalendarNavigation({ view, date, onDate, onView }: Calend
           const option = trafficViews.find((item) => item.id === value)
           if (option) onView(option.id)
         }}
-        className="max-w-full"
+        className="order-first grid w-full grid-cols-4 sm:order-none sm:flex sm:w-auto [&>*]:justify-center"
       >
         {trafficViews.map(({ id, label }) => (
           <SegmentedControlItem key={id} value={id}>
@@ -119,7 +128,7 @@ export function TrafficPeriodView({
         {view === 'mes' ? (
           <MonthGrid {...{ days, groups, date, picked, today, onDate, event }} />
         ) : (
-          <TimelineGrid {...{ days, groups, rows, date, today, event }} />
+          <TimelineGrid {...{ days, groups, rows, today, event }} />
         )}
       </CardContent>
     </Card>
@@ -166,14 +175,15 @@ function MonthGrid({
             <div
               key={day}
               className={
-                'min-w-0 pb-1 md:min-h-24 ' +
+                'relative min-h-11 min-w-0 md:min-h-24 ' +
                 (outside ? 'bg-muted text-muted-foreground' : 'bg-background')
               }
             >
+              {/* Toda la casilla es el botón del día; los servicios quedan encima como enlaces. */}
               <Button
                 variant="ghost"
                 size="sm"
-                className="focus-visible:ring-ring flex !min-h-11 w-full !min-w-0 items-center !justify-center !gap-0 rounded !px-0.5 !text-xs font-semibold focus-visible:ring-2 md:!justify-start md:!px-2"
+                className="focus-visible:ring-ring hover:bg-primary/[0.06] absolute inset-0 flex !h-full !min-h-0 w-full !min-w-0 items-center !justify-center !gap-0 !rounded-none !px-0.5 !text-xs font-semibold focus-visible:ring-2 focus-visible:ring-inset md:items-start md:!justify-start md:!px-2 md:!pt-2"
                 onPress={() => onDate(day)}
                 aria-pressed={day === selected}
                 aria-current={day === today ? 'date' : undefined}
@@ -202,9 +212,9 @@ function MonthGrid({
                   </span>
                 ) : null}
               </Button>
-              <div className="hidden gap-1 px-1 md:grid">
+              <div className="pointer-events-none relative z-10 hidden gap-1 px-1 pt-10 pb-1 md:grid">
                 {services.slice(0, 2).map((service) => (
-                  <div key={service.reference} className="min-w-0">
+                  <div key={service.reference} className="pointer-events-auto min-w-0">
                     {event(
                       service,
                       'block truncate rounded border-l-2 px-1.5 py-1 text-[11px] font-semibold hover:opacity-80 ' +
@@ -216,14 +226,9 @@ function MonthGrid({
                   </div>
                 ))}
                 {services.length > 2 ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => onDate(day)}
-                    className="text-muted-foreground !min-h-7 w-fit !justify-start !px-1 !text-xs hover:underline"
-                  >
+                  <span className="text-muted-foreground px-1 text-xs">
                     +{services.length - 2} más
-                  </Button>
+                  </span>
                 ) : null}
               </div>
             </div>
@@ -271,14 +276,12 @@ function TimelineGrid({
   days,
   groups,
   rows,
-  date,
   today,
   event,
 }: {
   days: string[]
   groups: Map<string, Service[]>
   rows: Service[]
-  date: string
   today: string
   event: TrafficEvent
 }) {
@@ -315,11 +318,8 @@ function TimelineGrid({
                   <span
                     className={
                       'grid size-7 place-items-center rounded-full text-sm font-semibold tabular-nums ' +
-                      (day === today
-                        ? 'bg-primary text-primary-foreground'
-                        : day === date
-                          ? 'bg-accent text-accent-foreground'
-                          : 'text-foreground')
+                      /* Solo se marca hoy: el día elegido no se arrastra al moverse de semana o día. */
+                      (day === today ? 'bg-primary text-primary-foreground' : 'text-foreground')
                     }
                   >
                     {Number(day.slice(-2))}

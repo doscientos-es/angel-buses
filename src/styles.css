@@ -81,6 +81,9 @@ a[href]:focus-visible {
 .app-nav-link[aria-current='page'] .app-nav-icon {
   color: var(--primary);
 }
+.app-nav-link-side[aria-current='page'] {
+  font-weight: 600;
+}
 /* Ocupa todo el ancho disponible; el tope solo evita líneas eternas en monitores ultrapanorámicos. */
 .workspace-content {
   width: 100%;
@@ -101,8 +104,8 @@ a[href]:focus-visible {
     display: flex;
     flex-direction: column;
     height: 100dvh;
-    width: 188px;
-    flex: 0 0 188px;
+    width: 216px;
+    flex: 0 0 216px;
     overflow: hidden;
   }
   .torres-main {
@@ -115,8 +118,31 @@ a[href]:focus-visible {
 .torres-mobile-nav {
   padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
 }
+/*
+ * Móvil: la pantalla mide fijo y solo hace scroll el contenido. Así la barra de
+ * navegación inferior queda siempre visible y no se esconde con la del navegador.
+ */
+@media (max-width: 767.98px) {
+  .torres-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .torres-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .torres-mobile-nav {
+    position: static;
+    flex: none;
+  }
+}
+/* Los detalles usan el mismo ancho que el resto del área de trabajo. */
 .workspace-detail {
-  max-width: 54rem;
+  max-width: none;
 }
 .queue-toolbar {
   min-width: 0;

@@ -7,7 +7,7 @@ import {
   Skeleton,
   toast,
 } from '@doscientos/ui'
-import { Check, FileText } from 'lucide-react'
+import { Check, FileText, LoaderCircle, RotateCcw, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import {
@@ -25,6 +25,7 @@ import { groupTotals, type Expense, type GroupKey } from '../domain/expenses'
 import { ExpenseFilterBar } from './expense-filters'
 import { ExpensePager } from './expense-pager'
 import { ExpenseTotals, approvedColor, pendingColor } from './expense-primitives'
+import { ExpenseRejectDialog } from './expense-reject-dialog'
 import { ExpenseReviewDialog } from './expense-review-dialog'
 import { ExpenseRow } from './expense-row'
 import { ReceiptViewer } from './receipt-viewer'
@@ -36,11 +37,12 @@ const groups: { key: GroupKey; label: string }[] = [
 ]
 
 export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: ExpenseViewChange }) {
-  const { expenses, loading, review } = useExpenses()
+  const { expenses, loading, review, reopen } = useExpenses()
   const { workspace } = useWorkspace()
   const { vehicles, drivers } = useResources()
   const [group, setGroup] = useState<GroupKey>('serviceRef')
   const [reviewId, setReviewId] = useState<string | null>(null)
+  const [rejectId, setRejectId] = useState<string | null>(null)
   const [approving, setApproving] = useState<string | null>(null)
   const approvalInFlight = useRef(false)
   const [viewer, setViewer] = useState<{ expense: Expense; index: number } | null>(null)
@@ -86,6 +88,18 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
       setApproving(null)
     }
   }
+  /** Por si te equivocas: el gasto vuelve a pendiente y se puede decidir otra vez. */
+  function undo(expense: Expense) {
+    try {
+      reopen(expense.id)
+      toast({ title: 'Gasto devuelto a pendiente' })
+    } catch (cause) {
+      toast({
+        title: cause instanceof Error ? cause.message : 'No se pudo cambiar el gasto',
+        variant: 'error',
+      })
+    }
+  }
   return (
     <WorkspacePage title="Gastos de conductores">
       <ExpenseFilterBar
@@ -94,7 +108,7 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
         onChange={onView}
       />
       <ExpenseTotals totals={totals} count={visible.length} />
-      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
         {loading ? (
           <Skeleton className="h-40 w-full" aria-label="Cargando gastos" />
         ) : rows.length ? (
@@ -120,16 +134,46 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
                       <>
                         {expense.status === 'pending' ? (
                           <IconButton
-                            label="Aprobar gasto"
+                            label="Rechazar gasto"
                             size="icon-sm"
                             variant="outline"
-                            className="size-10"
+                            className="size-9 text-[#b42335] hover:bg-[#fff0f2]"
+                            isDisabled={approving !== null}
+                            onPress={() => setRejectId(expense.id)}
+                          >
+                            <X size={16} aria-hidden="true" />
+                          </IconButton>
+                        ) : (
+                          <IconButton
+                            label="Volver a pendiente"
+                            size="icon-sm"
+                            variant="ghost"
+                            className="text-muted-foreground size-9"
+                            onPress={() => undo(expense)}
+                          >
+                            <RotateCcw size={15} aria-hidden="true" />
+                          </IconButton>
+                        )}
+                        {expense.status === 'pending' ? (
+                          <IconButton
+                            label={approving === expense.id ? 'Aprobando gasto…' : 'Aprobar gasto'}
+                            size="icon-sm"
+                            variant="outline"
+                            className="size-9 text-[#1f7a4d] hover:bg-[#e8f6ee]"
                             isPending={approving === expense.id}
-                            pendingLabel="Aprobando…"
                             isDisabled={approving !== null && approving !== expense.id}
                             onPress={() => void approve(expense)}
                           >
-                            <Check size={16} aria-hidden="true" />
+                            {/* Solo un spinner en lugar del tick: el texto no cabe en el botón. */}
+                            {approving === expense.id ? (
+                              <LoaderCircle
+                                size={16}
+                                aria-hidden="true"
+                                className="motion-safe:animate-spin"
+                              />
+                            ) : (
+                              <Check size={16} aria-hidden="true" />
+                            )}
                           </IconButton>
                         ) : null}
                         {/* El detalle va siempre en el extremo derecho, aunque no haya «Aprobar». */}
@@ -139,7 +183,7 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
                           }
                           size="icon-sm"
                           variant="ghost"
-                          className="size-10"
+                          className="size-9"
                           onPress={() => setReviewId(expense.id)}
                         >
                           <FileText size={16} aria-hidden="true" />
@@ -167,7 +211,7 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
           variant="flat"
           className="border-border bg-background min-w-0 gap-0 overflow-hidden rounded-lg border py-0"
         >
-          <CardContent className="grid gap-3 p-4">
+          <CardContent className="grid gap-4 p-4 xl:p-5">
             <div>
               <h2 className="text-sm font-semibold">Gastos acumulados</h2>
               <p className="text-muted-foreground mt-0.5 text-xs">
@@ -251,6 +295,10 @@ export function AdminExpenses({ view, onView }: { view: ExpenseView; onView: Exp
           </CardContent>
         </Card>
       </div>
+      <ExpenseRejectDialog
+        expense={expenses.find((e) => e.id === rejectId) ?? null}
+        onClose={() => setRejectId(null)}
+      />
       <ExpenseReviewDialog
         expense={expenses.find((e) => e.id === reviewId) ?? null}
         onClose={() => setReviewId(null)}

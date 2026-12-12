@@ -1,5 +1,5 @@
 import { Button, ResponsiveDialog, TextareaField, toast } from '@doscientos/ui'
-import { Check, X } from 'lucide-react'
+import { Check, RotateCcw, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { money, simulateLatency, useResources } from '@/features/operations'
@@ -10,7 +10,7 @@ import { ExpenseStatusBadge, longDate } from './expense-primitives'
 import { ReceiptThumbs, ReceiptViewer } from './receipt-viewer'
 
 function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void }) {
-  const { review } = useExpenses()
+  const { review, reopen } = useExpenses()
   const { drivers: crew, vehicles: vehicleFleet } = useResources()
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
@@ -97,11 +97,28 @@ function ReviewBody({ expense, onDone }: { expense: Expense; onDone: () => void 
           </div>
         </>
       ) : (
-        <p className="text-muted-foreground text-xs">
-          {expense.status === 'approved' ? 'Aprobado' : 'Rechazado'} por{' '}
-          {expense.reviewedBy ?? 'administración'}.
-          {expense.rejectionReason ? ' Motivo: ' + expense.rejectionReason : ''}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-muted-foreground min-w-0 flex-1 text-xs">
+            {expense.status === 'approved' ? 'Aprobado' : 'Rechazado'} por{' '}
+            {expense.reviewedBy ?? 'administración'}.
+            {expense.rejectionReason ? ' Motivo: ' + expense.rejectionReason : ''}
+          </p>
+          {/* Por si hubo un error: vuelve a pendiente y se puede decidir de nuevo aquí mismo. */}
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={() => {
+              try {
+                reopen(expense.id)
+                toast({ title: 'Gasto devuelto a pendiente' })
+              } catch (cause) {
+                setError(cause instanceof Error ? cause.message : 'No se pudo cambiar el gasto.')
+              }
+            }}
+          >
+            <RotateCcw size={14} aria-hidden="true" /> Cambiar decisión
+          </Button>
+        </div>
       )}
       <ReceiptViewer
         receipts={expense.receipts}

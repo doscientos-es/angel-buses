@@ -13,6 +13,7 @@ import {
 import { Link } from '@tanstack/react-router'
 import {
   CalendarDays,
+  ChevronsUpDown,
   FileText,
   Inbox,
   ReceiptText,
@@ -64,7 +65,7 @@ function Navigation({ mobile }: { mobile?: boolean }) {
             className={
               mobile
                 ? 'app-nav-link text-muted-foreground flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded px-0.5 text-[10px] font-semibold'
-                : 'app-nav-link text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-8 items-center gap-2 rounded-md px-2.5 text-xs font-semibold'
+                : 'app-nav-link app-nav-link-side text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring relative flex min-h-9 items-center gap-2.5 rounded-lg px-3 text-[13px] font-medium outline-none focus-visible:ring-2'
             }
           >
             <Icon aria-hidden="true" className="app-nav-icon shrink-0" size={16} />
@@ -92,18 +93,21 @@ export function Shell({ children }: { children: ReactNode }) {
       >
         Saltar al contenido
       </a>
-      <AppShellSidebar className="torres-sidebar no-print border-border bg-background hidden min-h-0 w-[208px] shrink-0 border-r md:flex">
-        <AppShellSidebarHeader className="shrink-0 px-3.5 pt-4 pb-3">
+      <AppShellSidebar className="torres-sidebar no-print border-border bg-background hidden min-h-0 w-[216px] shrink-0 border-r md:flex">
+        <AppShellSidebarHeader className="shrink-0 px-4 pt-4 pb-3">
           <Brand home={account.home} />
         </AppShellSidebarHeader>
-        <AppShellSidebarContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5">
+        <AppShellSidebarContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3">
+          <p className="text-muted-foreground mb-1.5 px-3 text-[11px] font-semibold tracking-wider uppercase">
+            Menú
+          </p>
           <Navigation />
         </AppShellSidebarContent>
-        <AppShellSidebarFooter className="border-border shrink-0 border-t p-2.5">
+        <AppShellSidebarFooter className="border-border shrink-0 border-t p-3">
           <Link
             to="/login"
             aria-label="Cambiar cuenta"
-            className="hover:bg-muted flex min-h-11 items-center gap-2 rounded-md px-1.5 py-1 text-xs"
+            className="border-border hover:bg-muted focus-visible:ring-ring flex min-h-12 items-center gap-2.5 rounded-lg border px-2 py-1.5 text-xs outline-none focus-visible:ring-2"
           >
             <Avatar size="sm">
               <AvatarFallback className="bg-accent text-accent-foreground font-bold">
@@ -114,6 +118,11 @@ export function Shell({ children }: { children: ReactNode }) {
               <span className="block truncate font-semibold">{account.name}</span>
               <span className="text-muted-foreground">{roles[account.role]}</span>
             </span>
+            <ChevronsUpDown
+              size={14}
+              aria-hidden="true"
+              className="text-muted-foreground ml-auto shrink-0"
+            />
           </Link>
           {account.role === 'admin' ? (
             <Button
@@ -151,7 +160,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <div id="main-demo" className="workspace-content px-3 pt-3 pb-20 md:px-5 md:pt-4 md:pb-7">
+        <div id="main-demo" className="workspace-content px-3 pt-3 pb-6 md:px-5 md:pt-4 md:pb-7">
           {!persistent ? (
             <p role="status" className="text-muted-foreground mb-4 text-sm">
               Este navegador no guarda los cambios al cerrar.

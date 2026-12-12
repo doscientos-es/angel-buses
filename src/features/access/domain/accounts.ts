@@ -58,6 +58,8 @@ export function driverAccount(driver: { id: string; name: string }): DemoAccount
 }
 export function canOpen(account: DemoAccount, path: string) {
   if (account.role === 'admin' || account.home === path) return true
+  // El detalle de cada solicitud cuelga de la bandeja de Oficina.
+  if (account.role === 'office' && /^\/solicitudes\/[^/]+$/u.test(path)) return true
   if (
     account.role === 'office' &&
     (path === '/facturacion' || /^\/facturacion\/[^/]+$/u.test(path))

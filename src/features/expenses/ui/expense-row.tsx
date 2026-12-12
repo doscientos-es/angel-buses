@@ -33,7 +33,7 @@ export function ExpenseRow({
         'hover:bg-muted/30 grid items-center gap-x-3 gap-y-2 px-4 py-3 ' +
         'grid-cols-[2.75rem_minmax(0,1fr)_auto] ' +
         (actions
-          ? 'sm:grid-cols-[2.75rem_minmax(0,1fr)_5.5rem_7.25rem_5.25rem]'
+          ? 'sm:grid-cols-[2.75rem_minmax(0,1fr)_5.5rem_7.25rem_7.5rem]'
           : 'sm:grid-cols-[2.75rem_minmax(0,1fr)_5.5rem_7.25rem]')
       }
     >

@@ -129,3 +129,11 @@ describe('mes sin día elegido', () => {
     expect(queryTraffic(workspace, { fecha: '2027-01-15', vista: 'mes' }).picked).toBe(true)
   })
 })
+
+describe('cambio de semana', () => {
+  it('cae en hoy si está en la semana destino y, si no, en el lunes', () => {
+    expect(shiftCalendarPeriod('2026-12-18', 'semana', -1, '2026-12-11')).toBe('2026-12-11')
+    expect(shiftCalendarPeriod('2026-12-18', 'semana', 1, '2026-12-11')).toBe('2026-12-21')
+    expect(shiftCalendarPeriod('2026-12-11', 'semana', -1, '2026-12-11')).toBe('2026-11-30')
+  })
+})

@@ -246,7 +246,7 @@ export function TrafficPage({
         labeledDay(today) +
         (todayCount ? ', ' + todayCount + (todayCount === 1 ? ' servicio' : ' servicios') : '')
       }
-      className="border-border bg-background text-primary hover:bg-muted flex min-h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border text-xs font-semibold transition-colors sm:w-16"
+      className="border-border bg-background text-primary hover:bg-muted flex min-h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border text-xs font-semibold transition-colors sm:w-16"
     >
       <span className="flex items-center gap-0.5 text-xs font-medium">
         {todaySide === 'before' ? <ArrowLeft size={12} aria-hidden="true" /> : null}
@@ -300,7 +300,7 @@ export function TrafficPage({
         onView={(vista) => onSearch({ vista, fecha: selection, ref: undefined, pagina: undefined })}
       />
       {agenda ? (
-        <nav className="flex max-w-full min-w-0 gap-2" aria-label="Fecha de planificación">
+        <nav className="flex max-w-full min-w-0 gap-1 sm:gap-2" aria-label="Fecha de planificación">
           {todaySide === 'before' ? todayPin : null}
           <div className="grid min-w-0 flex-1 grid-cols-7 gap-1">
             {strip.map((day) => {
@@ -349,14 +349,15 @@ export function TrafficPage({
           {todaySide === 'after' ? todayPin : null}
         </nav>
       ) : null}
-      <div className="no-print flex min-w-0 flex-wrap items-end gap-2">
+      {/* Móvil: buscador arriba y los filtros de dos en dos; desde sm, en una sola fila. */}
+      <div className="no-print grid min-w-0 grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
         <SelectField
           label="Estado"
           aria-label="Filtrar tráfico por estado"
           className="min-w-0 sm:w-44"
           items={
             [
-              { id: 'all', label: 'Todos los estados' },
+              { id: 'all', label: 'Todos' },
               { id: 'pending', label: 'Pendiente de asignar' },
               { id: 'assigned', label: 'Asignado' },
               { id: 'published', label: 'Publicado' },
@@ -394,7 +395,7 @@ export function TrafficPage({
         <SearchField
           aria-label="Buscar servicios de tráfico"
           placeholder="Cliente, trayecto o vehículo"
-          className="w-full min-w-0 sm:w-56"
+          className="order-first col-span-2 w-full min-w-0 sm:order-none sm:w-56"
           value={search.q ?? ''}
           onChange={(q) => onSearch({ q: q || undefined, ref: undefined, pagina: undefined })}
         />
@@ -404,7 +405,7 @@ export function TrafficPage({
             options={trafficOrders}
             defaultLabel="Hora de salida"
             onChange={onSearch}
-            className="min-w-0 lg:hidden"
+            className="col-span-2 min-w-0 sm:w-44 lg:hidden"
           />
         ) : null}
       </div>
