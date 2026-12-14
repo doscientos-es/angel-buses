@@ -1,4 +1,6 @@
 import type { Confirmation } from './confirmation'
+import type { ExternalPayment } from './external-payment'
+import { tripTariff, type QuotePricing } from './quote-pricing'
 
 export const stages = [
   'new',
@@ -32,9 +34,11 @@ export type Service = {
   trip: Trip
   stage: Stage
   quoteCents?: number
+  quotePricing?: QuotePricing
   advanceCents?: number
   confirmation?: Confirmation
   payments: number
+  paymentRecords?: ExternalPayment[]
   vehicleId?: string
   driverId?: string
   events: TimelineEvent[]
@@ -90,8 +94,7 @@ export const fallbackTrip: Trip = {
   passengers: 0,
   kilometers: 0,
 }
-export const estimate = (trip: Trip) =>
-  Math.round((95 + trip.kilometers * (trip.passengers > 24 ? 1.65 : 1.26)) * 100)
+export const estimate = (trip: Trip) => tripTariff(trip).totalCents
 export const suggestedDeposit = (cents: number) => Math.round(cents * 0.3)
 export const isBooked = (service: Service) =>
   ['booked', 'assigned', 'published'].includes(service.stage)

@@ -3,6 +3,7 @@ import {
   Card,
   CardContent,
   FormDialog,
+  SelectField,
   Tabs,
   TabsContent,
   TabsList,
@@ -24,16 +25,23 @@ import {
 } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 
-import { canOpen, useDemoAuth } from '@/features/access'
+import { canChange, canOpen, useDemoAuth } from '@/features/access'
 
 import { useServiceAction } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
 import { statusLabels } from '../domain/confirmation'
+import {
+  defaultPaymentMethod,
+  paymentMethodOption,
+  paymentMethods,
+  type PaymentMethod,
+} from '../domain/external-payment'
 import { isBooked, money, shortDate, suggestedDeposit, type Service } from '../domain/operations'
 import { ConfirmationPanel } from './confirmation-panel'
 import { RouteLabel, StatusBadge } from './operation-primitives'
 import { QuotePrint } from './quote-print'
 import { RequestManageActions } from './request-manage'
+import { TariffBreakdownRows } from './tariff-breakdown'
 import { TripEditor } from './trip-editor'
 
 const channelIcons = { Correo: Mail, WhatsApp: MessageCircle, Web: Globe2, Teléfono: Phone }
@@ -102,6 +110,7 @@ export function RequestDetail({ service }: { service: Service }) {
   const [edit, setEdit] = useState(false)
   const [tab, setTab] = useState('summary')
   const [payment, setPayment] = useState<number | null>(null)
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(defaultPaymentMethod)
   const paymentSubmitted = useRef(false)
   const quote = service.quoteCents ?? 0
   const ChannelIcon = channelIcons[service.channel]
@@ -115,6 +124,7 @@ export function RequestDetail({ service }: { service: Service }) {
       kind: 'payment',
       cents: Math.round(Number(value.replace(',', '.')) * 100),
       expectedPayments: payment,
+      method: paymentMethod,
     }).then((saved) => {
       if (saved) {
         setPayment(null)
@@ -142,10 +152,7 @@ export function RequestDetail({ service }: { service: Service }) {
             </div>
           </header>
           <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(String(key))}>
-            <TabsList
-              aria-label="Secciones de la solicitud"
-              className="mx-4 sm:mx-5"
-            >
+            <TabsList aria-label="Secciones de la solicitud" className="mx-4 sm:mx-5">
               <TabsTrigger id="summary">Resumen</TabsTrigger>
               {service.confirmation ? (
                 <TabsTrigger id="confirmation">Confirmación</TabsTrigger>
@@ -172,8 +179,13 @@ export function RequestDetail({ service }: { service: Service }) {
                   key={service.reference + service.stage}
                   service={service}
                   pending={pending}
-                  onSave={(trip, cents) => {
-                    return run({ kind: 'quote', trip, cents }).then((saved) => {
+                  onSave={(trip, cents, pricingKind) => {
+                    return run({
+                      kind: 'quote',
+                      trip,
+                      cents,
+                      ...(pricingKind ? { pricingKind } : {}),
+                    }).then((saved) => {
                       if (saved) {
                         setEdit(false)
                         toast({ title: 'Presupuesto guardado', variant: 'success' })
@@ -199,9 +211,24 @@ export function RequestDetail({ service }: { service: Service }) {
                           {service.trip.passengers} viajeros
                         </p>
                       </div>
-                      <span className="text-lg font-bold tabular-nums">{money(quote)}</span>
+                      <div className="text-right">
+                        <p className="text-muted-foreground text-xs">Total del servicio</p>
+                        <p className="text-lg font-bold tabular-nums">{money(quote)}</p>
+                      </div>
                     </div>
                   )}
+                  {quote > 0 && service.quotePricing?.kind === 'tariff' ? (
+                    <div className="bg-muted/50 rounded-md p-2.5">
+                      <TariffBreakdownRows pricing={service.quotePricing} />
+                    </div>
+                  ) : quote > 0 ? (
+                    <p className="text-muted-foreground text-xs">
+                      {service.quotePricing?.kind === 'manual'
+                        ? 'Importe manual'
+                        : 'Importe guardado'}{' '}
+                      · sin desglose
+                    </p>
+                  ) : null}
                   {service.confirmation ? (
                     <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
                       Confirmación del cliente:{' '}
@@ -305,12 +332,13 @@ export function RequestDetail({ service }: { service: Service }) {
                             Reserva disponible para Tráfico.
                           </span>
                         )}
-                        {service.payments < quote && (
+                        {service.payments < quote && canChange(account, 'payment') && (
                           <Button
                             size="sm"
                             variant="outline"
                             onPress={() => {
                               paymentSubmitted.current = false
+                              setPaymentMethod(defaultPaymentMethod)
                               setPayment(service.payments)
                             }}
                           >
@@ -389,6 +417,17 @@ export function RequestDetail({ service }: { service: Service }) {
             max={(quote - service.payments) / 100}
             step={0.01}
             required
+          />
+          <SelectField
+            label="Método de pago"
+            items={paymentMethods}
+            getItemKey={(item) => item.id}
+            getItemLabel={(item) => item.label}
+            value={paymentMethod}
+            onChange={(value) => {
+              const option = paymentMethodOption(value)
+              if (option) setPaymentMethod(option.id)
+            }}
           />
           {error ? (
             <p role="alert" className="text-sm text-[#8e2533]">
