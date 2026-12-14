@@ -8,7 +8,12 @@ import {
   Avatar,
   AvatarFallback,
   Button,
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   FormDialog,
+  toast,
 } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
 import {
@@ -16,12 +21,14 @@ import {
   ChevronsUpDown,
   FileText,
   Inbox,
+  KeyRound,
+  LogOut,
   ReceiptText,
   RotateCcw,
   Smartphone,
   UsersRound,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 
 import logo from '@/assets/torres-bus-logo.webp'
 import { canOpen, initials, roles, useDemoAuth } from '@/features/access'
@@ -65,6 +72,50 @@ function Brand({
     </Link>
   )
 }
+/**
+ * Menú del perfil. En la demo solo «Cerrar sesión» hace algo: vuelve a la pantalla de
+ * acceso. «Cambiar contraseña» se muestra pero aún no está disponible.
+ */
+function ProfileMenu({
+  trigger,
+  placement,
+}: {
+  trigger: ReactElement
+  placement: 'top start' | 'bottom end'
+}) {
+  const { account, select } = useDemoAuth()
+  if (!account) return null
+  return (
+    <DropdownMenu
+      trigger={trigger}
+      placement={placement}
+      aria-label="Opciones de la cuenta"
+      className="min-w-56"
+    >
+      <DropdownMenuLabel>
+        <span className="block truncate text-sm font-semibold">{account.name}</span>
+        <span className="text-muted-foreground block text-xs font-normal">
+          {roles[account.role]}
+        </span>
+      </DropdownMenuLabel>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        onAction={() =>
+          toast({
+            title: 'Cambiar contraseña',
+            description: 'Esta opción aún no está disponible en la demo.',
+          })
+        }
+      >
+        <KeyRound size={15} aria-hidden="true" /> Cambiar contraseña
+      </DropdownMenuItem>
+      <DropdownMenuItem variant="destructive" onAction={() => select(null)}>
+        <LogOut size={15} aria-hidden="true" /> Cerrar sesión
+      </DropdownMenuItem>
+    </DropdownMenu>
+  )
+}
+
 function Navigation({ mobile }: { mobile?: boolean }) {
   const { account } = useDemoAuth()
   if (!account) return null
@@ -138,26 +189,31 @@ export function Shell({ children }: { children: ReactNode }) {
           <Navigation />
         </AppShellSidebarContent>
         <AppShellSidebarFooter className="border-border shrink-0 border-t p-3">
-          <Link
-            to="/login"
-            aria-label="Cambiar cuenta"
-            className="border-border hover:bg-muted focus-visible:ring-ring flex min-h-12 items-center gap-2.5 rounded-lg border px-2 py-1.5 text-xs outline-none focus-visible:ring-2"
-          >
-            <Avatar size="sm">
-              <AvatarFallback className="bg-accent text-accent-foreground font-bold">
-                {initials(account.name)}
-              </AvatarFallback>
-            </Avatar>
-            <span className="min-w-0">
-              <span className="block truncate font-semibold">{account.name}</span>
-              <span className="text-muted-foreground">{roles[account.role]}</span>
-            </span>
-            <ChevronsUpDown
-              size={14}
-              aria-hidden="true"
-              className="text-muted-foreground ml-auto shrink-0"
-            />
-          </Link>
+          <ProfileMenu
+            placement="top start"
+            trigger={
+              <Button
+                variant="ghost"
+                aria-label={'Perfil de ' + account.name}
+                className="border-border hover:bg-muted h-auto min-h-12 w-full justify-start gap-2.5 rounded-lg border px-2 py-1.5 text-left text-xs font-normal"
+              >
+                <Avatar size="sm">
+                  <AvatarFallback className="bg-accent text-accent-foreground font-bold">
+                    {initials(account.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{account.name}</span>
+                  <span className="text-muted-foreground">{roles[account.role]}</span>
+                </span>
+                <ChevronsUpDown
+                  size={14}
+                  aria-hidden="true"
+                  className="text-muted-foreground ml-auto shrink-0"
+                />
+              </Button>
+            }
+          />
           {account.role === 'admin' ? (
             <Button
               size="sm"
@@ -188,13 +244,18 @@ export function Shell({ children }: { children: ReactNode }) {
                   por revisar
                 </Link>
               ) : null}
-              <Link
-                to="/login"
-                aria-label={'Cambiar cuenta (' + account.name + ')'}
-                className="bg-primary text-primary-foreground ring-primary/20 hover:bg-primary/90 focus-visible:ring-ring grid size-9 place-items-center rounded-full text-xs font-bold ring-4 transition-colors focus-visible:outline-none md:hidden"
-              >
-                {initials(account.name)}
-              </Link>
+              <ProfileMenu
+                placement="bottom end"
+                trigger={
+                  <Button
+                    variant="ghost"
+                    aria-label={'Perfil de ' + account.name}
+                    className="bg-primary text-primary-foreground ring-primary/20 hover:bg-primary/90 hover:text-primary-foreground aria-expanded:bg-primary aria-expanded:text-primary-foreground size-9 rounded-full p-0 text-xs font-bold ring-4 max-sm:h-9"
+                  >
+                    {initials(account.name)}
+                  </Button>
+                }
+              />
             </div>
           </div>
         </header>
