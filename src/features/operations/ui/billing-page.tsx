@@ -1,4 +1,4 @@
-import { Badge, Button, Card, CardContent, FormDialog } from '@doscientos/ui'
+import { Button, Card, CardContent, FormDialog } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
 import { ArrowDownToLine, ArrowLeft, FileText, Printer } from 'lucide-react'
 import { useState } from 'react'
@@ -16,6 +16,7 @@ import {
   type Service,
 } from '../domain/operations'
 import { BillingList } from './billing-list'
+import { BillingStatusBadge } from './billing-status-badge'
 import { downloadInvoiceCsv } from './invoice-csv'
 import { InvoicePaper } from './invoice-paper'
 import { EmptyBlock, RouteLabel, WorkspacePage } from './operation-primitives'
@@ -79,7 +80,7 @@ function Review({
               <p className="text-muted-foreground text-[11px] font-semibold">{service.reference}</p>
               <h2 className="mt-1 text-lg font-bold">{service.customer}</h2>
             </div>
-            <Badge variant="outline">{options.length ? 'Listo para facturar' : 'Facturado'}</Badge>
+            <BillingStatusBadge service={service} />
           </div>
           <dl className="bg-muted/70 grid gap-3 rounded-lg p-3 text-sm sm:grid-cols-2">
             <div>
