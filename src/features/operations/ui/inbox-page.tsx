@@ -121,9 +121,9 @@ export function InboxPage({
         </Button>
       }
     >
-      <div className="queue-toolbar no-print grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+      <div className="queue-toolbar no-print grid min-w-0 gap-2 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
         <nav
-          className="grid min-w-0 grid-cols-3 gap-1 sm:flex sm:flex-nowrap sm:overflow-x-auto sm:pb-0.5"
+          className="grid min-w-0 grid-cols-3 gap-1 sm:flex sm:flex-wrap"
           aria-label="Filtrar solicitudes"
         >
           {filters.map(({ id, label }) => (
