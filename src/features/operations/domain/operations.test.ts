@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { runAutomations } from '../application/confirmation-automation'
-import { applyResourceAction } from '../application/resource-actions'
+import { applyResourceAction, driverFieldErrors } from '../application/resource-actions'
 import { applyServiceAction, defaultQuote } from '../application/service-actions'
 import { localAssistant } from '../infrastructure/demo-adapters'
 import { createFixture, fixture } from '../infrastructure/sample-data'
@@ -46,6 +46,22 @@ describe('conductores, vehiculos y servicios editables', () => {
     expect(bad({ email: 'pau@' })).toThrow(/correo/u)
     expect(bad({ phone: '12345' })).toThrow(/teléfono/u)
     expect(bad({ document: 'ABC' })).toThrow(/DNI/u)
+  })
+  it('marca cada campo incorrecto del formulario de conductor', () => {
+    const drivers = ws.resources.drivers
+    expect(driverFieldErrors('X', {}, drivers)).toMatchObject({
+      name: expect.any(String),
+      email: expect.any(String),
+      phone: expect.any(String),
+    })
+    expect(
+      Object.keys(
+        driverFieldErrors('Marta Vidal', { email: 'a@', phone: '12', document: 'ABC' }, drivers),
+      ).sort(),
+    ).toEqual(['document', 'email', 'name', 'phone'])
+    expect(
+      driverFieldErrors('Pau Sala', { email: 'pau@torresbus.es', phone: '600123456' }, drivers),
+    ).toEqual({})
   })
   it('no elimina recursos asignados ni reduce plazas por debajo de los viajeros', () => {
     const used = ws.services.find((s) => s.stage === 'published' && s.vehicleId && s.driverId)

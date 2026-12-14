@@ -14,7 +14,11 @@ import {
 import { BusFront, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 
-import type { ResourceAction } from '../application/resource-actions'
+import {
+  driverFieldErrors,
+  type DriverField,
+  type ResourceAction,
+} from '../application/resource-actions'
 import { simulateLatency } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
 import {
@@ -39,11 +43,24 @@ const text = (data: FormData, key: string) => String(data.get(key) ?? '')
 const licenceItems = licenceTypes.map((id) => ({ id, label: 'Carnet ' + id }))
 
 /** Ficha del conductor como usuario: contacto, documento y carnet. */
-function DriverProfileFields({ driver }: { driver?: Driver }) {
+type FieldErrors = Partial<Record<DriverField, string>>
+
+function DriverProfileFields({
+  driver,
+  errors,
+  onEdit,
+}: {
+  driver?: Driver
+  errors: FieldErrors
+  /** Al tocar un campo se borra su error. */
+  onEdit: (field: DriverField) => void
+}) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <TextField
         name="email"
+        errorMessage={errors.email}
+        onChange={() => onEdit('email')}
         type="email"
         label="Correo electrónico"
         placeholder="nombre@torresbus.es"
@@ -54,6 +71,8 @@ function DriverProfileFields({ driver }: { driver?: Driver }) {
       />
       <TextField
         name="phone"
+        errorMessage={errors.phone}
+        onChange={() => onEdit('phone')}
         type="tel"
         inputMode="tel"
         label="Teléfono"
@@ -65,9 +84,11 @@ function DriverProfileFields({ driver }: { driver?: Driver }) {
       />
       <TextField
         name="document"
+        errorMessage={errors.document}
+        onChange={() => onEdit('document')}
         label="DNI o NIE"
         placeholder="12345678Z"
-        description="Opcional."
+        description={errors.document ? undefined : 'Opcional.'}
         autoComplete="off"
         autoCapitalize="characters"
         maxLength={12}
@@ -83,13 +104,17 @@ function DriverProfileFields({ driver }: { driver?: Driver }) {
       />
       <TextField
         name="licenceExpiry"
+        errorMessage={errors.licenceExpiry}
+        onChange={() => onEdit('licenceExpiry')}
         type="date"
         label="Caducidad del carnet"
-        description="Opcional."
+        description={errors.licenceExpiry ? undefined : 'Opcional.'}
         defaultValue={driver?.licenceExpiry ?? ''}
       />
       <TextField
         name="hiredOn"
+        errorMessage={errors.hiredOn}
+        onChange={() => onEdit('hiredOn')}
         type="date"
         label="Fecha de alta"
         defaultValue={driver?.hiredOn ?? calendarToday()}
@@ -110,6 +135,14 @@ export function ResourcesPage({
   const kind = search.tab ?? 'drivers'
   const [editing, setEditing] = useState<Editing>(null)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const clearField = (field: DriverField) =>
+    setFieldErrors((current) => {
+      if (!current[field]) return current
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
   const [saving, setSaving] = useState(false)
   const saveInFlight = useRef(false)
   const result = queryResources(workspace, kind, search)
@@ -123,6 +156,7 @@ export function ResourcesPage({
   function close() {
     setEditing(null)
     setError('')
+    setFieldErrors({})
   }
   async function run(action: ResourceAction, message: string) {
     if (saveInFlight.current) return
@@ -146,24 +180,22 @@ export function ResourcesPage({
     const id = target?.id
     if (kind === 'drivers') {
       const licence = text(data, 'licence')
-      void run(
-        {
-          kind: 'saveDriver',
-          id,
-          name: text(data, 'name'),
-          profile: {
-            email: text(data, 'email'),
-            phone: text(data, 'phone'),
-            document: text(data, 'document'),
-            licence: licenceTypes.includes(licence as LicenceType)
-              ? (licence as LicenceType)
-              : undefined,
-            licenceExpiry: text(data, 'licenceExpiry'),
-            hiredOn: text(data, 'hiredOn'),
-          },
-        },
-        'Conductor guardado',
-      )
+      const name = text(data, 'name')
+      const profile = {
+        email: text(data, 'email'),
+        phone: text(data, 'phone'),
+        document: text(data, 'document'),
+        licence: licenceTypes.includes(licence as LicenceType)
+          ? (licence as LicenceType)
+          : undefined,
+        licenceExpiry: text(data, 'licenceExpiry'),
+        hiredOn: text(data, 'hiredOn'),
+      }
+      // Primero se marcan los campos incorrectos; solo si todo está bien se guarda.
+      const errors = driverFieldErrors(name, profile, drivers, id)
+      setFieldErrors(errors)
+      if (Object.keys(errors).length) return
+      void run({ kind: 'saveDriver', id, name, profile }, 'Conductor guardado')
     } else
       void run(
         {
@@ -304,6 +336,7 @@ export function ResourcesPage({
         isPending={saving}
         cancelLabel="Cancelar"
         onSubmit={save}
+        formProps={{ noValidate: true }}
       >
         <TextField
           key={target?.id ?? 'new'}
@@ -320,12 +353,20 @@ export function ResourcesPage({
           minLength={2}
           maxLength={60}
           defaultValue={target?.name ?? ''}
-          errorMessage={error && !/plazas|cabe/iu.test(error) ? error : undefined}
+          errorMessage={
+            fieldErrors.name ?? (error && !/plazas|cabe/iu.test(error) ? error : undefined)
+          }
+          onChange={() => {
+            clearField('name')
+            setError('')
+          }}
         />
         {kind === 'drivers' ? (
           <DriverProfileFields
             key={target?.id ?? 'new'}
             driver={target && 'initials' in target ? target : undefined}
+            errors={fieldErrors}
+            onEdit={clearField}
           />
         ) : null}
         {kind === 'vehicles' ? (

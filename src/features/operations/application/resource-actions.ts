@@ -30,17 +30,51 @@ function assertName(name: string, others: { id: string; name: string }[], id?: s
   if (others.some((o) => o.id !== id && o.name.toLowerCase() === name.toLowerCase()))
     throw new Error('Ya existe un recurso con ese nombre.')
 }
+export type DriverField = 'name' | 'email' | 'phone' | 'document' | 'licenceExpiry' | 'hiredOn'
+/**
+ * Errores del formulario de conductor, uno por campo, para mostrarlos bajo cada input.
+ * En el formulario el correo y el teléfono son obligatorios.
+ */
+export function driverFieldErrors(
+  name: string,
+  profile: DriverProfile,
+  drivers: { id: string; name: string }[],
+  id?: string,
+): Partial<Record<DriverField, string>> {
+  const errors: Partial<Record<DriverField, string>> = {}
+  const clean = name.trim().replace(/\s+/gu, ' ')
+  if (clean.length < 2) errors.name = 'Escribe el nombre y los apellidos.'
+  else if (clean.length > 60) errors.name = 'Máximo 60 caracteres.'
+  else if (drivers.some((d) => d.id !== id && d.name.toLowerCase() === clean.toLowerCase()))
+    errors.name = 'Ya existe un conductor con ese nombre.'
+  const email = profile.email?.trim() ?? ''
+  if (!email) errors.email = 'Escribe el correo electrónico.'
+  else if (!emailPattern.test(email)) errors.email = 'Correo no válido.'
+  const phone = profile.phone?.trim() ?? ''
+  if (!phone) errors.phone = 'Escribe el teléfono.'
+  else if (!phoneOk(phone)) errors.phone = 'Debe tener al menos 9 dígitos.'
+  const document = normalizeDocument(profile.document)
+  if (document && !documentPattern.test(document)) errors.document = 'DNI o NIE no válido.'
+  if (profile.licenceExpiry && !isoDate.test(profile.licenceExpiry))
+    errors.licenceExpiry = 'Fecha no válida.'
+  if (profile.hiredOn && !isoDate.test(profile.hiredOn)) errors.hiredOn = 'Fecha no válida.'
+  return errors
+}
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
+const documentPattern = /^([XYZ]\d{7}|\d{8})[A-Z]$/u
+const phoneOk = (phone: string) =>
+  phone.replace(/\D/gu, '').length >= 9 && /^\+?[\d\s]+$/u.test(phone)
+const normalizeDocument = (value?: string) =>
+  value?.trim().toUpperCase().replace(/[\s-]/gu, '') || undefined
 const isoDate = /^\d{4}-\d{2}-\d{2}$/u
 /** Limpia y valida la ficha del conductor; los campos vacíos no se guardan. */
 function cleanProfile(input: DriverProfile = {}): DriverProfile {
   const email = input.email?.trim().toLowerCase() || undefined
   const phone = input.phone?.trim().replace(/\s+/gu, ' ') || undefined
-  const document = input.document?.trim().toUpperCase().replace(/[\s-]/gu, '') || undefined
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email))
-    throw new Error('El correo electrónico no es válido.')
-  if (phone && (phone.replace(/\D/gu, '').length < 9 || !/^\+?[\d\s]+$/u.test(phone)))
-    throw new Error('El teléfono debe tener al menos 9 dígitos.')
-  if (document && !/^([XYZ]\d{7}|\d{8})[A-Z]$/u.test(document))
+  const document = normalizeDocument(input.document)
+  if (email && !emailPattern.test(email)) throw new Error('El correo electrónico no es válido.')
+  if (phone && !phoneOk(phone)) throw new Error('El teléfono debe tener al menos 9 dígitos.')
+  if (document && !documentPattern.test(document))
     throw new Error('El DNI o NIE no es válido (p. ej. 12345678Z).')
   if (input.licence && !licenceTypes.includes(input.licence))
     throw new Error('Elige un tipo de carnet válido.')
