@@ -110,7 +110,7 @@ export function InboxPage({
       title="Solicitudes"
       actions={
         <Button
-          size="sm"
+          size="lg"
           onPress={() => {
             setChannel('Correo')
             setFormError('')

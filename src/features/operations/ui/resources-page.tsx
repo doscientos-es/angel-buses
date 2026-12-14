@@ -99,7 +99,7 @@ export function ResourcesPage({
     <WorkspacePage
       title="Conductores y vehículos"
       actions={
-        <Button size="sm" onPress={() => setEditing({ kind, mode: 'new' })}>
+        <Button size="lg" onPress={() => setEditing({ kind, mode: 'new' })}>
           <Plus size={16} aria-hidden="true" /> Añadir {noun}
         </Button>
       }

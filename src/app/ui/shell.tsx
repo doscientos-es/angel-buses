@@ -54,7 +54,7 @@ function Brand({
         alt="Torres Bus · Alquiler de Autocares y Minibuses"
         width={157}
         height={53}
-        className={small ? 'h-8 w-auto' : 'h-11 w-auto'}
+        className={small ? 'h-10 w-auto' : 'h-14 w-auto'}
       />
     </Link>
   )
