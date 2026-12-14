@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
+import logo from '@/assets/torres-bus-logo.webp'
 import { canOpen, initials, roles, useDemoAuth } from '@/features/access'
 import { useExpenses } from '@/features/expenses'
 import { useWorkspace } from '@/features/operations'
@@ -36,13 +37,25 @@ const sections = [
   { to: '/recursos', name: 'Recursos', icon: UsersRound },
 ] as const
 
-function Brand({ home }: { home: (typeof sections)[number]['to'] }) {
+function Brand({
+  home,
+  small = false,
+}: {
+  home: (typeof sections)[number]['to']
+  small?: boolean
+}) {
   return (
     <Link
       to={home}
-      className="text-foreground block rounded-md text-lg font-extrabold tracking-tighter"
+      className="focus-visible:ring-ring block w-fit rounded-md outline-none focus-visible:ring-2"
     >
-      Torres Bus
+      <img
+        src={logo}
+        alt="Torres Bus · Alquiler de Autocares y Minibuses"
+        width={157}
+        height={53}
+        className={small ? 'h-8 w-auto' : 'h-11 w-auto'}
+      />
     </Link>
   )
 }
@@ -139,7 +152,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <AppShellMain className="torres-main min-w-0 flex-1">
         <header className="no-print border-border bg-background border-b md:hidden">
           <div className="flex min-h-11 items-center justify-between gap-2 px-3 sm:px-4">
-            <Brand home={account.home} />
+            <Brand home={account.home} small />
             <div className="flex shrink-0 items-center gap-2">
               <Link
                 to="/login"
