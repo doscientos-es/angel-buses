@@ -39,7 +39,7 @@ const sections = [
   { to: '/', name: 'Solicitudes', icon: Inbox, sector: 'clients' },
   { to: '/trafico', name: 'Tráfico', icon: CalendarDays, sector: 'operations' },
   { to: '/facturacion', name: 'Facturación', icon: FileText, sector: 'clients' },
-  { to: '/conductor', name: 'Conductor', icon: Smartphone, sector: 'operations' },
+  { to: '/conductor', name: 'Viajes', icon: Smartphone, sector: 'operations' },
   { to: '/gastos', name: 'Gastos', icon: ReceiptText, sector: 'management' },
   { to: '/recursos', name: 'Recursos', icon: UsersRound, sector: 'management' },
 ] as const

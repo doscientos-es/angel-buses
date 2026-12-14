@@ -1,4 +1,4 @@
-import { Button, FormDialog, SelectField, TextareaField, TextField, toast } from '@doscientos/ui'
+import { Button, FormDialog, SelectField, TextareaField, toast } from '@doscientos/ui'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
@@ -7,13 +7,14 @@ import { canChange, useDemoAuth } from '@/features/access'
 import { simulateLatency, useServiceAction } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
 import type { Channel, Service } from '../domain/operations'
+import { CustomerCombobox } from './customer-combobox'
 
 const channels: Channel[] = ['Correo', 'WhatsApp', 'Web', 'Teléfono']
 
 /** Editar los datos de contacto de la solicitud o eliminarla (si aún no hay asignación ni cobros). */
 export function RequestManageActions({ service }: { service: Service }) {
   const { account } = useDemoAuth()
-  const { remove } = useWorkspace()
+  const { remove, workspace } = useWorkspace()
   const { run, error, pending } = useServiceAction(service.reference)
   const [removing, setRemoving] = useState(false)
   const [mode, setMode] = useState<'edit' | 'delete' | null>(null)
@@ -89,15 +90,9 @@ export function RequestManageActions({ service }: { service: Service }) {
         cancelLabel="Cancelar"
         onSubmit={save}
       >
-        <TextField
-          name="customer"
-          label="Cliente o grupo"
-          placeholder="P. ej. Escola Can Riu"
-          autoComplete="organization"
-          defaultValue={service.customer}
-          required
-          maxLength={100}
-        />
+        {mode === 'edit' ? (
+          <CustomerCombobox services={workspace.services} initial={service.customer} />
+        ) : null}
         <SelectField
           label="Canal"
           items={channels.map((id) => ({ id }))}

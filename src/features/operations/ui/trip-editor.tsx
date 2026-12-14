@@ -2,9 +2,11 @@ import { Button, TextField } from '@doscientos/ui'
 import { Sparkles } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 
-import { defaultQuote, localAssistant, simulateLatency } from '../application/service-hooks'
+import { localAssistant, simulateLatency } from '../application/service-hooks'
 import { money, type Service, type Trip } from '../domain/operations'
 import { hasSameQuote } from '../domain/quote'
+import { tripTariff, type QuotePricingKind } from '../domain/quote-pricing'
+import { TariffBreakdownRows } from './tariff-breakdown'
 
 export function TripEditor({
   service,
@@ -12,20 +14,28 @@ export function TripEditor({
   pending = false,
 }: {
   service: Service
-  onSave: (trip: Trip, cents: number) => Promise<boolean>
+  onSave: (trip: Trip, cents: number, pricingKind?: QuotePricingKind) => Promise<boolean>
   pending?: boolean
 }) {
   const [trip, setTrip] = useState<Trip>(service.trip)
   const [amount, setAmount] = useState(service.quoteCents ? String(service.quoteCents / 100) : '')
+  const [pricingKind, setPricingKind] = useState(service.quotePricing?.kind)
   const [show, setShow] = useState(service.stage === 'draft' || Boolean(service.trip.origin))
   const [assisted, setAssisted] = useState(false)
   const [extracting, setExtracting] = useState(false)
   const submitted = useRef(false)
   const cents = Math.round(Number(amount.replace(',', '.')) * 100)
-  const canSave = !hasSameQuote(service, trip, cents)
-  const estimate = defaultQuote(trip)
-  const field = (key: keyof Trip, value: string | number) =>
+  const tariff = trip.kilometers > 0 && trip.passengers > 0 ? tripTariff(trip) : null
+  const canSave = !hasSameQuote(service, trip, cents) || pricingKind !== service.quotePricing?.kind
+  const field = (key: keyof Trip, value: string | number) => {
+    if ((key === 'passengers' || key === 'kilometers') && value !== trip[key])
+      setPricingKind('manual')
     setTrip((previous) => ({ ...previous, [key]: value }))
+  }
+  function applyTariff(totalCents: number) {
+    setAmount(String(totalCents / 100))
+    setPricingKind('tariff')
+  }
   async function assist() {
     if (extracting) return
     setExtracting(true)
@@ -33,8 +43,12 @@ export function TripEditor({
     await simulateLatency('ai')
     const suggested = localAssistant.extract(service.message)
     setTrip(suggested)
-    const cents = defaultQuote(suggested)
-    setAmount(cents ? String(cents / 100) : '')
+    if (suggested.kilometers > 0 && suggested.passengers > 0)
+      applyTariff(tripTariff(suggested).totalCents)
+    else {
+      setAmount('')
+      setPricingKind(undefined)
+    }
     setShow(true)
     setAssisted(true)
     setExtracting(false)
@@ -43,7 +57,7 @@ export function TripEditor({
     e.preventDefault()
     if (submitted.current || pending || extracting || !canSave) return
     submitted.current = true
-    void onSave(trip, cents).finally(() => {
+    void onSave(trip, cents, pricingKind).finally(() => {
       submitted.current = false
     })
   }
@@ -163,7 +177,7 @@ export function TripEditor({
             />
           </div>
           <div className="border-border flex flex-wrap items-end justify-between gap-2 border-t pt-3">
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="grid w-full min-w-0 gap-3">
               <TextField
                 className="w-36"
                 name="amount"
@@ -174,17 +188,43 @@ export function TripEditor({
                 inputMode="decimal"
                 required
                 value={amount}
-                onChange={setAmount}
+                onChange={(value) => {
+                  setAmount(value)
+                  setPricingKind('manual')
+                }}
               />
-              {estimate ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  type="button"
-                  onPress={() => setAmount(String(estimate / 100))}
-                >
-                  Usar {money(estimate)}
-                </Button>
+              {tariff ? (
+                <div className="bg-muted/50 grid gap-2 rounded-md p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold">
+                      {pricingKind === 'tariff' ? 'Tarifa aplicada' : 'Referencia de tarifa'}
+                    </p>
+                    {pricingKind !== 'tariff' ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        type="button"
+                        onPress={() => applyTariff(tariff.totalCents)}
+                      >
+                        Usar {money(tariff.totalCents)}
+                      </Button>
+                    ) : null}
+                  </div>
+                  <TariffBreakdownRows
+                    pricing={
+                      pricingKind === 'tariff' &&
+                      cents === service.quoteCents &&
+                      service.quotePricing?.kind === 'tariff'
+                        ? service.quotePricing
+                        : tariff
+                    }
+                  />
+                  {pricingKind === 'manual' ? (
+                    <p className="text-muted-foreground text-xs">
+                      El total introducido a mano no aplica este desglose.
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
             </div>
             <div className="flex items-center gap-2">

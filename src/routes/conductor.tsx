@@ -21,13 +21,13 @@ function DriverRoute() {
       filter={filtro}
       onDriver={(id) => {
         void navigate({
-          search: (prev) => ({ ...prev, conductor: id, vehiculo: undefined }),
+          search: (prev) => ({ ...prev, conductor: id || undefined }),
           replace: true,
         })
       }}
       onVehicle={(id) => {
         void navigate({
-          search: (prev) => ({ ...prev, vehiculo: id, conductor: undefined }),
+          search: (prev) => ({ ...prev, vehiculo: id || undefined }),
           replace: true,
         })
       }}

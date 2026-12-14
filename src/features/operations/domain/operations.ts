@@ -1,4 +1,7 @@
+import { assignmentAvailability } from './assignment-availability'
 import type { Confirmation } from './confirmation'
+import type { ExternalPayment } from './external-payment'
+import { tripTariff, type QuotePricing } from './quote-pricing'
 
 export const stages = [
   'new',
@@ -32,9 +35,11 @@ export type Service = {
   trip: Trip
   stage: Stage
   quoteCents?: number
+  quotePricing?: QuotePricing
   advanceCents?: number
   confirmation?: Confirmation
   payments: number
+  paymentRecords?: ExternalPayment[]
   vehicleId?: string
   driverId?: string
   events: TimelineEvent[]
@@ -105,8 +110,7 @@ export const fallbackTrip: Trip = {
   passengers: 0,
   kilometers: 0,
 }
-export const estimate = (trip: Trip) =>
-  Math.round((95 + trip.kilometers * (trip.passengers > 24 ? 1.65 : 1.26)) * 100)
+export const estimate = (trip: Trip) => tripTariff(trip).totalCents
 export const suggestedDeposit = (cents: number) => Math.round(cents * 0.3)
 export const isBooked = (service: Service) =>
   ['booked', 'assigned', 'published'].includes(service.stage)
@@ -140,19 +144,16 @@ export function assignmentIssue(
   driverId: string,
   resources: Resources = defaultResources,
 ) {
-  const vehicle = resources.vehicles.find((item) => item.id === vehicleId)
-  if (!vehicle || !resources.drivers.some((item) => item.id === driverId))
-    return 'Selecciona un vehículo y un conductor.'
-  if (vehicle.seats < target.trip.passengers) return 'El vehículo no tiene plazas suficientes.'
-  const clash = services.find(
-    (s) =>
-      s.reference !== target.reference &&
-      ['assigned', 'published'].includes(s.stage) &&
-      s.trip.date === target.trip.date &&
-      s.trip.departure < target.trip.arrival &&
-      s.trip.arrival > target.trip.departure &&
-      (s.vehicleId === vehicleId || s.driverId === driverId),
+  const { vehicle, driver, capacity, clashes } = assignmentAvailability(
+    target,
+    services,
+    vehicleId,
+    driverId,
+    resources,
   )
+  if (!vehicle || !driver) return 'Selecciona un vehículo y un conductor.'
+  if (capacity) return 'El vehículo no tiene plazas suficientes.'
+  const clash = clashes[0]
   return clash ? 'Conflicto de horario con ' + clash.reference + '.' : null
 }
 

@@ -26,6 +26,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-popover: var(--card);
   --color-popover-foreground: var(--foreground);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
 }
 :root {
   color-scheme: light;
@@ -50,6 +52,7 @@
   --accent: #eef0fc;
   --accent-foreground: #323b8f;
   --destructive: #a7323f;
+  --warning: #8a4c10;
   --radius: 0.65rem;
 }
 html {

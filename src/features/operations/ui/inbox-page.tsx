@@ -1,4 +1,5 @@
 import {
+  AutocompleteCombobox,
   Button,
   Card,
   CardContent,
@@ -6,7 +7,6 @@ import {
   SearchField,
   SelectField,
   TextareaField,
-  TextField,
 } from '@doscientos/ui'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Inbox, Mail, MessageCircle, Phone, Plus, Globe2 } from 'lucide-react'
@@ -16,6 +16,7 @@ import { simulateLatency } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
 import { type InboxSearch, queryRequests, requestOrders } from '../domain/list-query'
 import { money, shortDate, type Channel } from '../domain/operations'
+import { CustomerCombobox } from './customer-combobox'
 import { ListPagination, nextOrder, SortControl, SortField } from './operation-list-controls'
 import { EmptyBlock, RouteLabel, StatusBadge, WorkspacePage } from './operation-primitives'
 import { RequestDetail } from './request-detail'
@@ -283,18 +284,12 @@ export function InboxPage({
         cancelLabel="Cancelar"
         onSubmit={(event) => void create(event)}
       >
-        <TextField
-          name="customer"
-          label="Cliente o grupo"
-          placeholder="P. ej. Centre Cultural del Litoral"
-          description="Nombre con el que lo reconocerá todo el equipo."
-          autoComplete="organization"
-          required
-          maxLength={100}
-        />
-        <SelectField
+        {dialog ? <CustomerCombobox services={workspace.services} /> : null}
+        <AutocompleteCombobox
           label="Canal"
           items={channels}
+          menuTrigger="focus"
+          suggestion={false}
           getItemKey={(item) => item.id}
           getItemLabel={(item) => item.label}
           value={channel}

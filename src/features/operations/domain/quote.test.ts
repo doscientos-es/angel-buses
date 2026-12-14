@@ -56,11 +56,20 @@ describe('reintentos en acciones de servicio', () => {
   it('rechaza el segundo intento del mismo formulario de pago sin impedir otro pago del mismo importe', () => {
     const sent = applyServiceAction(draft(), { kind: 'send' }, [])
     const booked = applyServiceAction(sent, { kind: 'accept' }, [])
-    const pay = { kind: 'payment' as const, cents: 100, expectedPayments: booked.payments }
+    const pay = {
+      kind: 'payment' as const,
+      cents: 100,
+      method: 'cash' as const,
+      expectedPayments: booked.payments,
+    }
     const paidOnce = applyServiceAction(booked, pay, [])
     expect(() => applyServiceAction(paidOnce, pay, [])).toThrow('El saldo ha cambiado.')
     expect(paidOnce.payments).toBe(booked.payments + 100)
     expect(paidOnce.events).toHaveLength(booked.events.length + 1)
+    expect(paidOnce.events[0]?.title).toContain('Efectivo')
+    expect(paidOnce.paymentRecords).toEqual([
+      { cents: 100, method: 'cash', recordedAt: expect.any(Number) },
+    ])
     const paidTwice = applyServiceAction(
       paidOnce,
       { ...pay, expectedPayments: paidOnce.payments },
@@ -80,5 +89,46 @@ describe('reintentos en acciones de servicio', () => {
         [],
       ),
     ).toBe(sent)
+  })
+})
+
+describe('importe y procedencia del presupuesto', () => {
+  it('conserva los conceptos de tarifa solo cuando se aplican explícitamente', () => {
+    const scheduled = { ...trip, passengers: 24, kilometers: 120 }
+    const priced = applyServiceAction(
+      base,
+      { kind: 'quote', trip: scheduled, cents: 24620, pricingKind: 'tariff' },
+      [],
+    )
+    expect(priced.quotePricing).toEqual({
+      kind: 'tariff',
+      baseCents: 9500,
+      kilometers: 120,
+      rateCents: 126,
+      distanceCents: 15120,
+      totalCents: 24620,
+    })
+    expect(defaultQuote({ ...scheduled, passengers: 25 })).toBe(29300)
+    const manual = applyServiceAction(
+      priced,
+      { kind: 'quote', trip: scheduled, cents: 25000, pricingKind: 'manual' },
+      [],
+    )
+    expect(manual.quotePricing).toEqual({ kind: 'manual' })
+    expect(() =>
+      applyServiceAction(
+        priced,
+        { kind: 'quote', trip: scheduled, cents: 1, pricingKind: 'tariff' },
+        [],
+      ),
+    ).toThrow('El total no coincide')
+  })
+
+  it('puede registrar un desglose sin cambiar el estado ni los plazos del presupuesto existente', () => {
+    const sent = applyServiceAction(draft(), { kind: 'send' }, [], 1000)
+    const same = applyServiceAction(sent, { ...quote, pricingKind: 'tariff' }, [], 2000)
+    expect(same.stage).toBe('quoted')
+    expect(same.confirmation).toBe(sent.confirmation)
+    expect(same.quotePricing?.kind).toBe('tariff')
   })
 })
