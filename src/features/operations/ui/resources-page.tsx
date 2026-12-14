@@ -16,7 +16,9 @@ import { useRef, useState, type FormEvent } from 'react'
 
 import {
   driverFieldErrors,
+  vehicleFieldErrors,
   type DriverField,
+  type VehicleField,
   type ResourceAction,
 } from '../application/resource-actions'
 import { simulateLatency } from '../application/service-hooks'
@@ -43,7 +45,7 @@ const text = (data: FormData, key: string) => String(data.get(key) ?? '')
 const licenceItems = licenceTypes.map((id) => ({ id, label: 'Carnet ' + id }))
 
 /** Ficha del conductor como usuario: contacto, documento y carnet. */
-type FieldErrors = Partial<Record<DriverField, string>>
+type FieldErrors = Partial<Record<DriverField | VehicleField, string>>
 
 function DriverProfileFields({
   driver,
@@ -134,7 +136,7 @@ export function ResourcesPage({
   const [editing, setEditing] = useState<Editing>(null)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-  const clearField = (field: DriverField) =>
+  const clearField = (field: DriverField | VehicleField) =>
     setFieldErrors((current) => {
       if (!current[field]) return current
       const next = { ...current }
@@ -194,17 +196,15 @@ export function ResourcesPage({
       setFieldErrors(errors)
       if (Object.keys(errors).length) return
       void run({ kind: 'saveDriver', id, name, profile }, 'Conductor guardado')
-    } else
-      void run(
-        {
-          kind: 'saveVehicle',
-          id,
-          name: text(data, 'name'),
-          seats: Number(text(data, 'seats')),
-          plate: text(data, 'plate'),
-        },
-        'Vehículo guardado',
-      )
+    } else {
+      const name = text(data, 'name')
+      const seats = text(data, 'seats')
+      const plate = text(data, 'plate')
+      const errors = vehicleFieldErrors(name, seats, plate, vehicles, id)
+      setFieldErrors(errors)
+      if (Object.keys(errors).length) return
+      void run({ kind: 'saveVehicle', id, name, seats: Number(seats), plate }, 'Vehículo guardado')
+    }
   }
   const Icon = kind === 'drivers' ? UserRound : BusFront
   const noun = kind === 'drivers' ? 'conductor' : 'vehículo'
@@ -375,7 +375,13 @@ export function ResourcesPage({
               max={90}
               required
               defaultValue={String(target && 'seats' in target ? target.seats : '')}
-              errorMessage={error && /plazas|cabe/iu.test(error) ? error : undefined}
+              errorMessage={
+                fieldErrors.seats ?? (error && /plazas|cabe/iu.test(error) ? error : undefined)
+              }
+              onChange={() => {
+                clearField('seats')
+                setError('')
+              }}
             />
             <TextField
               name="plate"
@@ -384,6 +390,8 @@ export function ResourcesPage({
               autoComplete="off"
               autoCapitalize="characters"
               maxLength={20}
+              errorMessage={fieldErrors.plate}
+              onChange={() => clearField('plate')}
               defaultValue={target && 'plate' in target ? target.plate : ''}
             />
           </>

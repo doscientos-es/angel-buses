@@ -60,6 +60,28 @@ export function driverFieldErrors(
   if (profile.hiredOn && !isoDate.test(profile.hiredOn)) errors.hiredOn = 'Fecha no válida.'
   return errors
 }
+export type VehicleField = 'name' | 'seats' | 'plate'
+/** Errores del formulario de vehículo, uno por campo, para mostrarlos bajo cada input. */
+export function vehicleFieldErrors(
+  name: string,
+  seats: string,
+  plate: string,
+  vehicles: { id: string; name: string }[],
+  id?: string,
+): Partial<Record<VehicleField, string>> {
+  const errors: Partial<Record<VehicleField, string>> = {}
+  const clean = name.trim().replace(/\s+/gu, ' ')
+  if (clean.length < 2) errors.name = 'Escribe el nombre del vehículo.'
+  else if (clean.length > 60) errors.name = 'Máximo 60 caracteres.'
+  else if (vehicles.some((v) => v.id !== id && v.name.toLowerCase() === clean.toLowerCase()))
+    errors.name = 'Ya existe un vehículo con ese nombre.'
+  const count = Number(seats)
+  if (!seats.trim()) errors.seats = 'Escribe las plazas.'
+  else if (!Number.isInteger(count) || count < 1 || count > 90)
+    errors.seats = 'Entre 1 y 90 plazas.'
+  if (plate.trim().length > 20) errors.plate = 'Máximo 20 caracteres.'
+  return errors
+}
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
 const documentPattern = /^([XYZ]\d{7}|\d{8})[A-Z]$/u
 const phoneOk = (phone: string) =>
