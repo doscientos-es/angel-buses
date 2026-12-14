@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { daysUntilLabel, driverAgenda, parseDriverFilter } from './driver-agenda'
+import {
+  daysUntilLabel,
+  driverAgenda,
+  parseDriverFilter,
+  visiblePublishedServices,
+} from './driver-agenda'
 import { fallbackTrip, type Service } from './operations'
 
 function service(reference: string, date: string, departure: string, arrival: string) {
@@ -54,5 +59,69 @@ describe('utilidades', () => {
     expect(daysUntilLabel('2026-12-11', '2026-12-11')).toBe('Hoy')
     expect(daysUntilLabel('2026-12-12', '2026-12-11')).toBe('Mañana')
     expect(daysUntilLabel('2026-12-18', '2026-12-11')).toBe('En 7 días')
+  })
+})
+
+describe('published service resource filters', () => {
+  const fixtures: Service[] = [
+    {
+      ...services[0],
+      reference: 'same',
+      stage: 'published',
+      driverId: 'crew-a',
+      vehicleId: 'bus-a',
+    },
+    {
+      ...services[0],
+      reference: 'other-vehicle',
+      stage: 'published',
+      driverId: 'crew-a',
+      vehicleId: 'bus-b',
+    },
+    {
+      ...services[0],
+      reference: 'other-driver',
+      stage: 'published',
+      driverId: 'crew-b',
+      vehicleId: 'bus-a',
+    },
+    {
+      ...services[0],
+      reference: 'unpublished',
+      stage: 'assigned',
+      driverId: 'crew-a',
+      vehicleId: 'bus-a',
+    },
+  ]
+
+  it('combines both admin filters and clears either without changing the others', () => {
+    expect(
+      refs(
+        visiblePublishedServices(fixtures, {
+          kind: 'admin',
+          driverId: 'crew-a',
+          vehicleId: 'bus-a',
+        }),
+      ),
+    ).toEqual(['same'])
+    expect(refs(visiblePublishedServices(fixtures, { kind: 'admin', driverId: 'crew-a' }))).toEqual(
+      ['same', 'other-vehicle'],
+    )
+    expect(refs(visiblePublishedServices(fixtures, { kind: 'admin', vehicleId: 'bus-a' }))).toEqual(
+      ['same', 'other-driver'],
+    )
+    expect(refs(visiblePublishedServices(fixtures, { kind: 'admin' }))).toEqual([
+      'same',
+      'other-vehicle',
+      'other-driver',
+    ])
+  })
+
+  it('keeps workers limited to their own published services and fails closed without an identity', () => {
+    expect(
+      refs(visiblePublishedServices(fixtures, { kind: 'driver', ownDriverId: 'crew-b' })),
+    ).toEqual(['other-driver'])
+    expect(visiblePublishedServices(fixtures, { kind: 'driver' })).toEqual([])
+    expect(visiblePublishedServices(fixtures, { kind: 'unavailable' })).toEqual([])
   })
 })

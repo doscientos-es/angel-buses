@@ -19,6 +19,23 @@ export function parseDriverFilter(value: unknown): DriverFilter | undefined {
   return driverFilters.find((filter) => filter === value)
 }
 
+type PublishedServiceScope =
+  | { kind: 'admin'; driverId?: string; vehicleId?: string }
+  | { kind: 'driver'; ownDriverId?: string }
+  | { kind: 'unavailable' }
+
+export function visiblePublishedServices(services: Service[], scope: PublishedServiceScope) {
+  if (scope.kind === 'unavailable' || (scope.kind === 'driver' && !scope.ownDriverId)) return []
+  return services.filter((service) => {
+    if (service.stage !== 'published') return false
+    if (scope.kind === 'driver') return service.driverId === scope.ownDriverId
+    return (
+      (!scope.driverId || service.driverId === scope.driverId) &&
+      (!scope.vehicleId || service.vehicleId === scope.vehicleId)
+    )
+  })
+}
+
 const start = ({ trip }: Service) => trip.date + ' ' + trip.departure
 
 /** Un servicio sigue pendiente hasta su hora de llegada (o todo el día si llega pasada la medianoche). */

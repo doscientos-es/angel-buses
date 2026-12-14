@@ -7,20 +7,16 @@ import { canOpen, useDemoAuth } from '@/features/access'
 
 import { useResources, useServiceAction } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
+import { assignmentAvailability } from '../domain/assignment-availability'
 import { queryTraffic, trafficOrders, type TrafficSearch } from '../domain/list-query'
-import {
-  assignmentIssue,
-  shortDate,
-  stageLabels,
-  suggestAssignment,
-  type Service,
-} from '../domain/operations'
+import { shortDate, stageLabels, suggestAssignment, type Service } from '../domain/operations'
 import {
   agendaStripDates,
   calendarToday,
   labeledDay,
   shortWeekday,
 } from '../domain/traffic-calendar'
+import { AssignmentAvailabilityAlert } from './assignment-availability-alert'
 import { ListPagination, nextOrder, SortControl, SortField } from './operation-list-controls'
 import { EmptyBlock, RouteLabel, StatusBadge, WorkspacePage } from './operation-primitives'
 import { TrafficCalendarNavigation, TrafficPeriodView } from './traffic-calendar-view'
@@ -38,10 +34,9 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
   const resources = useResources()
   const vehicle = resources.vehicles.find((item) => item.id === service.vehicleId)
   const driver = resources.drivers.find((item) => item.id === service.driverId)
-  const conflict =
-    vehicleId && driverId
-      ? assignmentIssue(service, services, vehicleId, driverId, resources)
-      : null
+  const availability = assignmentAvailability(service, services, vehicleId, driverId, resources)
+  const conflict = Boolean(availability.capacity || availability.clashes.length)
+  const blocked = !availability.vehicle || !availability.driver || conflict
   function suggest() {
     const pair = suggestAssignment(service, services, resources)
     if (!pair) {
@@ -120,9 +115,10 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
                 {notice}
               </p>
             ) : null}
-            {conflict || error ? (
-              <p role="alert" className="text-sm text-[#8e2533]">
-                {conflict || error}
+            {conflict ? <AssignmentAvailabilityAlert availability={availability} /> : null}
+            {!conflict && error ? (
+              <p role="alert" className="text-destructive text-sm">
+                {error}
               </p>
             ) : null}
             <div className="flex flex-wrap gap-2">
@@ -130,7 +126,7 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
                 size="sm"
                 isPending={pending}
                 pendingLabel="Guardando…"
-                isDisabled={!vehicleId || !driverId || !!conflict || (!changed && assigned)}
+                isDisabled={blocked || (!changed && assigned)}
                 onPress={() => {
                   void run({ kind: 'assign', vehicleId, driverId }).then(
                     (saved) => saved && setNotice('Asignación guardada. Aún no está publicada.'),
@@ -144,7 +140,7 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
                 variant={canPublish ? 'default' : 'outline'}
                 isPending={pending}
                 pendingLabel="Publicando…"
-                isDisabled={!canPublish || !!conflict}
+                isDisabled={!canPublish || blocked}
                 onPress={() => void run({ kind: 'publish' })}
               >
                 Publicar al conductor
