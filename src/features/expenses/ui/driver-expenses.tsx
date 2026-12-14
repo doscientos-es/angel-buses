@@ -39,7 +39,7 @@ export function DriverExpenses({ view, onView }: { view: ExpenseView; onView: Ex
         </Button>
       }
     >
-      <div className="grid max-w-xl gap-4">
+      <div className="grid gap-4">
         {!services.length ? (
           <p role="status" className="text-muted-foreground text-sm">
             Cuando Tráfico te publique un servicio podrás registrar sus gastos.
@@ -81,6 +81,7 @@ export function DriverExpenses({ view, onView }: { view: ExpenseView; onView: Ex
                           : '')
                       }
                       onOpenReceipt={(index) => setViewer({ expense, index })}
+                      wide
                     />
                   )
                 })}

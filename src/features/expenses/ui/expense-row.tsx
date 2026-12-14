@@ -12,12 +12,18 @@ export function ExpenseRow({
   meta,
   actions,
   onOpenReceipt,
+  wide = false,
 }: {
   expense: Expense
   /** Texto secundario bajo la descripción (servicio, conductor…). */
   meta: ReactNode
   actions?: ReactNode
   onOpenReceipt: (index: number) => void
+  /**
+   * Página a todo el ancho: desde `xl` el servicio y la fecha pasan a columnas propias
+   * en lugar de ir en la línea de detalle.
+   */
+  wide?: boolean
 }) {
   const Icon = categoryIcons[expense.category]
   const photos = expense.receipts.length
@@ -34,7 +40,10 @@ export function ExpenseRow({
         'grid-cols-[2.75rem_minmax(0,1fr)_auto] ' +
         (actions
           ? 'sm:grid-cols-[2.75rem_minmax(0,1fr)_5.5rem_7.25rem_7.5rem]'
-          : 'sm:grid-cols-[2.75rem_minmax(0,1fr)_5.5rem_7.25rem]')
+          : 'sm:grid-cols-[2.75rem_minmax(0,1fr)_5.5rem_7.25rem]') +
+        (wide && !actions
+          ? ' xl:grid-cols-[2.75rem_minmax(0,1.2fr)_minmax(0,1fr)_9rem_6rem_7.25rem] xl:gap-x-6'
+          : '')
       }
     >
       <div className="self-center">
@@ -46,10 +55,22 @@ export function ExpenseRow({
           {categoryLabels[expense.category]}
         </p>
         <p className="mt-0.5 truncate text-sm leading-5 font-semibold">{expense.description}</p>
-        <p className="text-muted-foreground mt-0.5 truncate text-xs" title={detail}>
+        <p
+          className={'text-muted-foreground mt-0.5 truncate text-xs' + (wide ? ' xl:hidden' : '')}
+          title={detail}
+        >
           {detail}
         </p>
       </div>
+      {wide && !actions ? (
+        <>
+          <p className="text-muted-foreground hidden truncate text-sm xl:block">{meta}</p>
+          <p className="text-muted-foreground hidden text-sm xl:block">
+            {longDate(expense.date)}
+            {photos > 1 ? ' · ' + photos + ' fotos' : ''}
+          </p>
+        </>
+      ) : null}
       <span className="text-right text-sm font-bold tabular-nums sm:text-base">
         {money(expense.cents)}
       </span>
