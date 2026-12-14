@@ -175,22 +175,26 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="flex min-h-16 items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
             <Brand home={account.home} small />
             <div className="flex shrink-0 items-center gap-2">
-              <Link
-                to="/login"
-                aria-label="Cambiar cuenta"
-                className="text-muted-foreground rounded px-2 py-1 text-xs font-semibold md:hidden"
-              >
-                {initials(account.name)}
-              </Link>
               {pending > 0 && canOpen(account, '/') ? (
                 <Link
                   to="/"
                   search={{ estado: 'new' }}
-                  className="text-muted-foreground hover:text-primary hidden rounded text-xs font-semibold sm:inline"
+                  aria-label={pending + ' solicitudes por revisar'}
+                  className="bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-ring inline-flex h-9 items-center gap-2 rounded-full pr-3 pl-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
-                  {pending} por revisar
+                  <span className="bg-primary text-primary-foreground grid size-6 place-items-center rounded-full text-[11px] tabular-nums">
+                    {pending}
+                  </span>
+                  por revisar
                 </Link>
               ) : null}
+              <Link
+                to="/login"
+                aria-label={'Cambiar cuenta (' + account.name + ')'}
+                className="bg-primary text-primary-foreground ring-primary/20 hover:bg-primary/90 focus-visible:ring-ring grid size-9 place-items-center rounded-full text-xs font-bold ring-4 transition-colors focus-visible:outline-none md:hidden"
+              >
+                {initials(account.name)}
+              </Link>
             </div>
           </div>
         </header>
