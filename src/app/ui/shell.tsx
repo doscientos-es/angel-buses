@@ -31,7 +31,7 @@ const sections = [
   { to: '/', name: 'Solicitudes', icon: Inbox },
   { to: '/trafico', name: 'Tráfico', icon: CalendarDays },
   { to: '/facturacion', name: 'Facturación', icon: FileText },
-  { to: '/conductor', name: 'Conductor', icon: Smartphone },
+  { to: '/conductor', name: 'Servicios', icon: Smartphone },
   { to: '/gastos', name: 'Gastos', icon: ReceiptText },
   { to: '/recursos', name: 'Recursos', icon: UsersRound },
 ] as const

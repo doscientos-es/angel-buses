@@ -1,11 +1,4 @@
-import {
-  Badge,
-  Card,
-  CardContent,
-  SegmentedControl,
-  SegmentedControlItem,
-  SelectField,
-} from '@doscientos/ui'
+import { Badge, Card, CardContent } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
 import { BusFront, CalendarClock, Receipt, UserRound, Users } from 'lucide-react'
 import { useMemo } from 'react'
@@ -21,9 +14,11 @@ import {
   isPending,
   type AgendaNow,
   type DriverFilter,
+  visiblePublishedServices,
 } from '../domain/driver-agenda'
 import { shortDate, type Service } from '../domain/operations'
 import { calendarNowMinutes, calendarToday } from '../domain/traffic-calendar'
+import { AssignedResourceFilters } from './assigned-resource-filters'
 import { EmptyBlock, RouteLabel, TripPin, WorkspacePage } from './operation-primitives'
 import { RouteMapPreview } from './route-map-preview'
 import { ServiceQrButton } from './service-qr'
@@ -38,7 +33,6 @@ function AssignedService({
 }: {
   service: Service
   vehicleName?: string
-  /** Se muestra al filtrar por vehículo, para saber quién lo conduce. */
   driverName?: string
   canRegisterExpense: boolean
   isNext: boolean
@@ -183,7 +177,7 @@ export function DriverPage({
   onFilter,
 }: {
   driverId?: string
-  /** Solo administración: con un vehículo elegido se listan sus servicios en vez de los de un conductor. */
+  /** Solo administración: el filtro de vehículo se combina con el de conductor. */
   vehicleId?: string
   filter?: DriverFilter
   onDriver: (id: string) => void
@@ -196,20 +190,17 @@ export function DriverPage({
   const { drivers: crew, vehicles } = workspace.resources
   const { account } = useDemoAuth()
   const isDriver = account?.role === 'driver'
-  const identity = isDriver ? account.driverId : driverId
   const isAdmin = account?.role === 'admin'
+  const driver = isAdmin ? crew.find((item) => item.id === driverId) : undefined
   const vehicle = isAdmin ? vehicles.find((item) => item.id === vehicleId) : undefined
-  const byVehicle = Boolean(vehicle)
-  const picked = crew.find((item) => item.id === identity)
-  // Administración ve por defecto los servicios de todos; otros perfiles, un conductor.
-  const showAll = isAdmin && !vehicle && !picked
-  const driver = picked ?? (isDriver || showAll ? undefined : crew[0])
   const now = useMemo(() => agendaNow(), [])
-  const assigned = workspace.services.filter(
-    (service) =>
-      service.stage === 'published' &&
-      (showAll ||
-        (vehicle ? service.vehicleId === vehicle.id : !!driver && service.driverId === driver.id)),
+  const assigned = visiblePublishedServices(
+    workspace.services,
+    isAdmin
+      ? { kind: 'admin', driverId: driver?.id, vehicleId: vehicle?.id }
+      : isDriver
+        ? { kind: 'driver', ownDriverId: crew.find(({ id }) => id === account.driverId)?.id }
+        : { kind: 'unavailable' },
   )
   const driverNames = new Map(crew.map(({ id, name }) => [id, name]))
   const { next, lists } = driverAgenda(assigned, now)
@@ -224,47 +215,15 @@ export function DriverPage({
     <WorkspacePage title="Servicios asignados">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {isAdmin ? (
-          <div className="border-border bg-background grid w-full gap-2 rounded-xl border p-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-            <SegmentedControl
-              aria-label="Ver servicios por"
-              className="grid w-full grid-cols-3 sm:flex sm:w-auto [&>*]:justify-center"
-              value={showAll ? 'all' : byVehicle ? 'vehicle' : 'driver'}
-              onChange={(value) => {
-                if (value === 'all') onShowAll()
-                if (value === 'vehicle' && !byVehicle && vehicles[0]) onVehicle(vehicles[0].id)
-                if (value === 'driver' && (byVehicle || showAll)) onDriver(crew[0]?.id ?? '')
-              }}
-            >
-              <SegmentedControlItem value="all">Todos</SegmentedControlItem>
-              <SegmentedControlItem value="driver">Conductor</SegmentedControlItem>
-              <SegmentedControlItem value="vehicle">Vehículo</SegmentedControlItem>
-            </SegmentedControl>
-            {showAll ? null : vehicle ? (
-              <SelectField
-                className="w-full sm:w-64"
-                aria-label="Vehículo"
-                items={vehicles}
-                getItemKey={(item) => item.id}
-                getItemLabel={(item) => item.name + ' · ' + item.plate}
-                value={vehicle.id}
-                onChange={(id) => {
-                  if (typeof id === 'string') onVehicle(id)
-                }}
-              />
-            ) : (
-              <SelectField
-                className="w-full sm:w-64"
-                aria-label="Conductor"
-                items={crew}
-                getItemKey={(item) => item.id}
-                getItemLabel={(item) => item.name}
-                value={driver?.id ?? ''}
-                onChange={(id) => {
-                  if (typeof id === 'string') onDriver(id)
-                }}
-              />
-            )}
-          </div>
+          <AssignedResourceFilters
+            drivers={crew}
+            vehicles={vehicles}
+            driverId={driver?.id}
+            vehicleId={vehicle?.id}
+            onDriver={onDriver}
+            onVehicle={onVehicle}
+            onShowAll={onShowAll}
+          />
         ) : null}
         <FilterChips value={filter} counts={counts} onChange={onFilter} />
       </div>
@@ -273,20 +232,22 @@ export function DriverPage({
           <AssignedService
             key={service.reference}
             service={service}
-            vehicleName={
-              !byVehicle && service.vehicleId ? vehicleNames.get(service.vehicleId) : undefined
-            }
-            driverName={
-              (byVehicle || showAll) && service.driverId
-                ? driverNames.get(service.driverId)
-                : undefined
-            }
+            vehicleName={service.vehicleId ? vehicleNames.get(service.vehicleId) : undefined}
+            driverName={isAdmin && service.driverId ? driverNames.get(service.driverId) : undefined}
             canRegisterExpense={isDriver}
             isNext={service.reference === next?.reference}
             now={now}
           />
         ))}
-        {!listed.length ? <EmptyBlock title={emptyTitles[filter]} /> : null}
+        {!listed.length ? (
+          <EmptyBlock
+            title={
+              isAdmin && (driver || vehicle)
+                ? 'No hay servicios con estos filtros'
+                : emptyTitles[filter]
+            }
+          />
+        ) : null}
       </div>
     </WorkspacePage>
   )
