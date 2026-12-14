@@ -20,6 +20,33 @@ describe('conductores, vehiculos y servicios editables', () => {
     expect(next.resources.drivers).toHaveLength(3)
     expect(() => applyResourceAction(next, { kind: 'saveDriver', name: 'marta vidal' })).toThrow()
   })
+  it('guarda la ficha del conductor limpia y rechaza datos no válidos', () => {
+    const next = applyResourceAction(ws, {
+      kind: 'saveDriver',
+      name: 'Pau Sala',
+      profile: {
+        email: ' Pau@TorresBus.es ',
+        phone: '600  123 456',
+        document: '12345678-z',
+        licence: 'D',
+        licenceExpiry: '2030-05-01',
+        hiredOn: '2026-12-14',
+      },
+    })
+    expect(next.resources.drivers.at(-1)).toMatchObject({
+      email: 'pau@torresbus.es',
+      phone: '600 123 456',
+      document: '12345678Z',
+      licence: 'D',
+      licenceExpiry: '2030-05-01',
+      hiredOn: '2026-12-14',
+    })
+    const bad = (profile: object) => () =>
+      applyResourceAction(ws, { kind: 'saveDriver', name: 'Pau Sala', profile })
+    expect(bad({ email: 'pau@' })).toThrow(/correo/u)
+    expect(bad({ phone: '12345' })).toThrow(/teléfono/u)
+    expect(bad({ document: 'ABC' })).toThrow(/DNI/u)
+  })
   it('no elimina recursos asignados ni reduce plazas por debajo de los viajeros', () => {
     const used = ws.services.find((s) => s.stage === 'published' && s.vehicleId && s.driverId)
     if (!used?.vehicleId || !used.driverId) throw new Error('Sin servicio publicado')

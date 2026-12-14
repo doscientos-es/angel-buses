@@ -7,6 +7,7 @@ import {
   SearchField,
   SegmentedControl,
   SegmentedControlItem,
+  SelectField,
   TextField,
   toast,
 } from '@doscientos/ui'
@@ -22,6 +23,8 @@ import {
   type ResourceKind,
   type ResourcesSearch,
 } from '../domain/list-query'
+import { licenceTypes, type Driver, type LicenceType } from '../domain/operations'
+import { calendarToday } from '../domain/traffic-calendar'
 import { ListPagination, nextOrder, SortControl, SortField } from './operation-list-controls'
 import { EmptyBlock, WorkspacePage } from './operation-primitives'
 
@@ -32,6 +35,68 @@ type Editing =
   | null
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? '')
+
+const licenceItems = licenceTypes.map((id) => ({ id, label: 'Carnet ' + id }))
+
+/** Ficha del conductor como usuario: contacto, documento y carnet. */
+function DriverProfileFields({ driver }: { driver?: Driver }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <TextField
+        name="email"
+        type="email"
+        label="Correo electrónico"
+        placeholder="nombre@torresbus.es"
+        autoComplete="off"
+        required
+        maxLength={80}
+        defaultValue={driver?.email ?? ''}
+      />
+      <TextField
+        name="phone"
+        type="tel"
+        inputMode="tel"
+        label="Teléfono"
+        placeholder="600 123 456"
+        autoComplete="off"
+        required
+        maxLength={20}
+        defaultValue={driver?.phone ?? ''}
+      />
+      <TextField
+        name="document"
+        label="DNI o NIE"
+        placeholder="12345678Z"
+        description="Opcional."
+        autoComplete="off"
+        autoCapitalize="characters"
+        maxLength={12}
+        defaultValue={driver?.document ?? ''}
+      />
+      <SelectField
+        name="licence"
+        label="Tipo de carnet"
+        items={licenceItems}
+        getItemKey={(item) => item.id}
+        getItemLabel={(item) => item.label}
+        defaultValue={driver?.licence ?? 'D'}
+      />
+      <TextField
+        name="licenceExpiry"
+        type="date"
+        label="Caducidad del carnet"
+        description="Opcional."
+        defaultValue={driver?.licenceExpiry ?? ''}
+      />
+      <TextField
+        name="hiredOn"
+        type="date"
+        label="Fecha de alta"
+        defaultValue={driver?.hiredOn ?? calendarToday()}
+      />
+    </div>
+  )
+}
 
 export function ResourcesPage({
   search,
@@ -79,9 +144,27 @@ export function ResourcesPage({
   function save(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget)
     const id = target?.id
-    if (kind === 'drivers')
-      void run({ kind: 'saveDriver', id, name: text(data, 'name') }, 'Conductor guardado')
-    else
+    if (kind === 'drivers') {
+      const licence = text(data, 'licence')
+      void run(
+        {
+          kind: 'saveDriver',
+          id,
+          name: text(data, 'name'),
+          profile: {
+            email: text(data, 'email'),
+            phone: text(data, 'phone'),
+            document: text(data, 'document'),
+            licence: licenceTypes.includes(licence as LicenceType)
+              ? (licence as LicenceType)
+              : undefined,
+            licenceExpiry: text(data, 'licenceExpiry'),
+            hiredOn: text(data, 'hiredOn'),
+          },
+        },
+        'Conductor guardado',
+      )
+    } else
       void run(
         {
           kind: 'saveVehicle',
@@ -239,6 +322,12 @@ export function ResourcesPage({
           defaultValue={target?.name ?? ''}
           errorMessage={error && !/plazas|cabe/iu.test(error) ? error : undefined}
         />
+        {kind === 'drivers' ? (
+          <DriverProfileFields
+            key={target?.id ?? 'new'}
+            driver={target && 'initials' in target ? target : undefined}
+          />
+        ) : null}
         {kind === 'vehicles' ? (
           <>
             <TextField
