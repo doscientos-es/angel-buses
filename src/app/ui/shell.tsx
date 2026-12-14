@@ -250,7 +250,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   <Button
                     variant="ghost"
                     aria-label={'Perfil de ' + account.name}
-                    className="bg-primary text-primary-foreground ring-primary/20 hover:bg-primary/90 hover:text-primary-foreground aria-expanded:bg-primary aria-expanded:text-primary-foreground size-9 rounded-full p-0 text-xs font-bold ring-4 max-sm:h-9"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground aria-expanded:bg-primary/90 aria-expanded:text-primary-foreground !size-10 !min-h-10 !min-w-10 shrink-0 rounded-full border-0 p-0 text-xs font-bold shadow-sm"
                   >
                     {initials(account.name)}
                   </Button>
