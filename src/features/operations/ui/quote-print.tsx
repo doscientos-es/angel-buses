@@ -1,5 +1,6 @@
 import { money, shortDate, type Service } from '../domain/operations'
 import { RouteLabel } from './operation-primitives'
+import { TariffBreakdownRows } from './tariff-breakdown'
 
 export function QuotePrint({ service }: { service: Service }) {
   if (!service.quoteCents) return null
@@ -32,6 +33,11 @@ export function QuotePrint({ service }: { service: Service }) {
           <dd className="mt-1 text-xl font-bold tabular-nums">{money(service.quoteCents)}</dd>
         </div>
       </dl>
+      {service.quotePricing?.kind === 'tariff' ? (
+        <div className="border-border mt-4 border-t pt-3">
+          <TariffBreakdownRows pricing={service.quotePricing} />
+        </div>
+      ) : null}
       <p className="border-border text-muted-foreground mt-8 border-t pt-3 text-xs">
         Documento de ejemplo. No constituye una oferta comercial.
       </p>

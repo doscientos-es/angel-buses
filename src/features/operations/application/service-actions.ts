@@ -1,4 +1,5 @@
 import { requestConfirmation, resolveConfirmation } from '../domain/confirmation'
+import { paymentMethodOption, type PaymentMethod } from '../domain/external-payment'
 import {
   assertTrip,
   assignmentIssue,
@@ -7,6 +8,7 @@ import {
   formatMoment,
   invoiceOptions,
   isBooked,
+  money,
   suggestedDeposit,
   type Channel,
   type InvoiceKind,
@@ -15,12 +17,13 @@ import {
   type Trip,
 } from '../domain/operations'
 import { hasSameQuote } from '../domain/quote'
+import { tripTariff, type QuotePricing, type QuotePricingKind } from '../domain/quote-pricing'
 
 export type ServiceAction =
-  | { kind: 'quote'; trip: Trip; cents: number }
+  | { kind: 'quote'; trip: Trip; cents: number; pricingKind?: QuotePricingKind }
   | { kind: 'send' | 'accept' | 'deny' | 'publish' | 'unassign' }
   | { kind: 'edit'; customer: string; channel: Channel; message: string }
-  | { kind: 'payment'; cents: number; expectedPayments: number }
+  | { kind: 'payment'; cents: number; method: PaymentMethod; expectedPayments: number }
   | { kind: 'assign'; vehicleId: string; driverId: string }
   | { kind: 'invoice'; invoiceKind: InvoiceKind }
 
@@ -56,7 +59,14 @@ export function applyServiceAction(
         throw new Error('Introduce un precio válido.')
       if (Math.max(s.payments, s.advanceCents ?? 0) > action.cents)
         throw new Error('El nuevo total no puede ser inferior a los pagos registrados.')
-      if (hasSameQuote(s, action.trip, action.cents)) return s
+      const sameQuote = hasSameQuote(s, action.trip, action.cents)
+      if (sameQuote && (!action.pricingKind || action.pricingKind === s.quotePricing?.kind))
+        return s
+      const quotePricing: QuotePricing =
+        action.pricingKind === 'tariff' ? tripTariff(action.trip) : { kind: 'manual' }
+      if (quotePricing.kind === 'tariff' && quotePricing.totalCents !== action.cents)
+        throw new Error('El total no coincide con la tarifa. Vuelve a aplicar la referencia.')
+      if (sameQuote) return update(s, { quotePricing }, 'Desglose del presupuesto actualizado')
       const trip = {
         ...action.trip,
         origin: action.trip.origin.trim(),
@@ -68,6 +78,7 @@ export function applyServiceAction(
           {
             trip,
             quoteCents: action.cents,
+            quotePricing,
             stage: 'booked',
             advanceCents: s.advanceCents ?? suggestedDeposit(s.quoteCents ?? 0),
             vehicleId: undefined,
@@ -77,7 +88,7 @@ export function applyServiceAction(
         )
       return update(
         s,
-        { trip, quoteCents: action.cents, stage: 'draft', confirmation: undefined },
+        { trip, quoteCents: action.cents, quotePricing, stage: 'draft', confirmation: undefined },
         'Presupuesto revisado y guardado',
       )
     }
@@ -112,7 +123,9 @@ export function applyServiceAction(
         },
         'Solicitud denegada; avisos pendientes cancelados',
       )
-    case 'payment':
+    case 'payment': {
+      const method = paymentMethodOption(action.method)
+      if (!method) throw new Error('Selecciona un método de pago válido.')
       if (s.payments !== action.expectedPayments)
         throw new Error('El saldo ha cambiado. Cierra y vuelve a abrir el registro de pago.')
       if (
@@ -122,7 +135,18 @@ export function applyServiceAction(
         action.cents > (s.quoteCents ?? 0) - s.payments
       )
         throw new Error('El pago debe estar entre cero y el saldo pendiente.')
-      return update(s, { payments: s.payments + action.cents }, 'Pago externo registrado')
+      return update(
+        s,
+        {
+          payments: s.payments + action.cents,
+          paymentRecords: [
+            ...(s.paymentRecords ?? []),
+            { cents: action.cents, method: method.id, recordedAt: now },
+          ],
+        },
+        'Pago externo registrado: ' + money(action.cents) + ' · ' + method.label,
+      )
+    }
     case 'assign': {
       if (!isBooked(s) || s.stage === 'published')
         throw new Error('Este servicio no admite cambios de asignación.')
