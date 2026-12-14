@@ -1,5 +1,5 @@
 import { invoiceRows } from './invoice-export'
-import { invoiceOptions, type InvoiceKind, type Service } from './operations'
+import type { InvoiceKind, Service } from './operations'
 
 export const billingTabs = ['facturas', 'servicios'] as const
 const invoiceKeys = [
@@ -13,7 +13,7 @@ const invoiceKeys = [
 ] as const
 const serviceKeys = ['service', 'route', 'status', 'total'] as const
 const invoiceKinds = ['single', 'deposit', 'balance'] as const
-const billingStatuses = ['pending', 'invoiced'] as const
+const billingStatuses = ['pending', 'advance', 'invoiced'] as const
 
 export type BillingTab = (typeof billingTabs)[number]
 export type BillingStatus = (typeof billingStatuses)[number]
@@ -28,6 +28,9 @@ export type BillingSearch = {
   doc?: string
   q?: string
   fecha?: string
+  desde?: string
+  hasta?: string
+  cliente?: string
   tab?: BillingTab
   tipo?: InvoiceKind
   estado?: BillingStatus
@@ -58,24 +61,63 @@ function positivePage(value: unknown): number | undefined {
 const readText = (value: unknown, max: number) =>
   typeof value === 'string' ? value.slice(0, max) : undefined
 
-export const validateBillingSearch = (input: Record<string, unknown>): BillingSearch => ({
-  ref: readText(input.ref, 32),
-  doc: readText(input.doc, 40),
-  q: readText(input.q, 160),
-  fecha:
-    typeof input.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(input.fecha)
-      ? input.fecha
-      : undefined,
-  tab: allowed(input.tab, billingTabs),
-  tipo: allowed(input.tipo, invoiceKinds),
-  estado: allowed(input.estado, billingStatuses),
-  ordenFacturas: validSort(input.ordenFacturas, invoiceKeys),
-  ordenServicios: validSort(input.ordenServicios, serviceKeys),
-  paginaFacturas: positivePage(input.paginaFacturas),
-  paginaServicios: positivePage(input.paginaServicios),
-})
+function civilDate(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined
+  const parsed = new Date(value + 'T00:00:00Z')
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+    ? value
+    : undefined
+}
 
-export const defaultInvoiceSort = 'serviceDate:asc'
+export function billingDateRange(search: Pick<BillingSearch, 'fecha' | 'desde' | 'hasta'>) {
+  const start = civilDate(search.desde)
+  const end = civilDate(search.hasta)
+  const date = start || end ? undefined : civilDate(search.fecha)
+  if (start && end && start > end) return { start: end, end: start }
+  return { start: start ?? date, end: end ?? date }
+}
+
+export const validateBillingSearch = (input: Record<string, unknown>): BillingSearch => {
+  const { start, end } = billingDateRange({
+    desde: civilDate(input.desde),
+    hasta: civilDate(input.hasta),
+  })
+  return {
+    ref: readText(input.ref, 32),
+    doc: readText(input.doc, 40),
+    q: readText(input.q, 160),
+    fecha: start || end ? undefined : civilDate(input.fecha),
+    desde: start,
+    hasta: end,
+    cliente: readText(input.cliente, 512),
+    tab: allowed(input.tab, billingTabs),
+    tipo: allowed(input.tipo, invoiceKinds),
+    estado: allowed(input.estado, billingStatuses),
+    ordenFacturas: validSort(input.ordenFacturas, invoiceKeys),
+    ordenServicios: validSort(input.ordenServicios, serviceKeys),
+    paginaFacturas: positivePage(input.paginaFacturas),
+    paginaServicios: positivePage(input.paginaServicios),
+  }
+}
+
+export function billingFilterPatch(
+  patch: Pick<BillingSearch, 'q' | 'fecha' | 'desde' | 'hasta' | 'cliente' | 'tipo' | 'estado'>,
+): BillingSearch {
+  return { ...patch, ref: undefined, paginaFacturas: undefined, paginaServicios: undefined }
+}
+
+export function clearBillingFilters(tab: BillingTab): BillingSearch {
+  return billingFilterPatch({
+    q: undefined,
+    fecha: undefined,
+    desde: undefined,
+    hasta: undefined,
+    cliente: undefined,
+    ...(tab === 'facturas' ? { tipo: undefined } : { estado: undefined }),
+  })
+}
+
+export const defaultInvoiceSort = 'serviceDate:desc'
 export const defaultServiceSort = 'service:asc'
 
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true })
@@ -116,15 +158,37 @@ function sortRows<T, Key extends string>(
   })
 }
 
-export const billingStatus = (service: Service): BillingStatus =>
-  invoiceOptions(service).length ? 'pending' : 'invoiced'
+export const billingStatusLabels: Record<BillingStatus, string> = {
+  pending: 'Por facturar',
+  advance: 'Anticipo facturado',
+  invoiced: 'Facturado',
+}
+
+export function billingStatus(service: Service): BillingStatus {
+  const net = service.invoices.reduce((total, invoice) => total + invoice.cents, 0)
+  if (net <= 0) return 'pending'
+  if (service.quoteCents && service.quoteCents > 0 && net >= service.quoteCents) return 'invoiced'
+
+  const hasFinal = service.invoices.some(({ kind, cents }) => kind !== 'deposit' && cents > 0)
+  if (hasFinal) return 'invoiced'
+  if (service.invoices.some(({ kind, cents }) => kind === 'deposit' && cents > 0)) {
+    return 'advance'
+  }
+  return 'pending'
+}
 
 export function selectBillingResults(all: Service[], search: BillingSearch) {
   const published = all.filter((service) => service.stage === 'published')
-  const dates = [...new Set(published.map((service) => service.trip.date))].sort()
-  const dated = search.fecha
-    ? published.filter((service) => service.trip.date === search.fecha)
-    : published
+  const { start, end } = billingDateRange(search)
+  const customers = [
+    ...new Set(published.flatMap((service) => (service.customer ? [service.customer] : []))),
+  ].sort(collator.compare)
+  const dated = published.filter(
+    (service) =>
+      (!search.cliente || service.customer === search.cliente) &&
+      (!start || service.trip.date >= start) &&
+      (!end || (Boolean(service.trip.date) && service.trip.date <= end)),
+  )
   const invoices = invoiceRows(
     search.tipo
       ? dated.map((service) => ({
@@ -145,7 +209,7 @@ export function selectBillingResults(all: Service[], search: BillingSearch) {
       ]),
   )
   return {
-    dates,
+    customers,
     invoices: sortRows(
       invoices,
       search.ordenFacturas ?? defaultInvoiceSort,
@@ -166,7 +230,7 @@ export function selectBillingResults(all: Service[], search: BillingSearch) {
       {
         service: (s) => s.customer,
         route: (s) => `${s.trip.origin} ${s.trip.destination}`,
-        status: billingStatus,
+        status: (service) => billingStatuses.indexOf(billingStatus(service)),
         total: (s) => s.quoteCents ?? 0,
       },
       (s) => s.reference,

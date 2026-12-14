@@ -1,18 +1,15 @@
 import {
-  Badge,
   Card,
   CardContent,
   IconButton,
   Pagination,
-  SearchField,
-  SelectField,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, ArrowUpDown, X } from 'lucide-react'
+import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, ArrowUpDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import {
@@ -27,7 +24,9 @@ import {
   type ServiceKey,
 } from '../domain/billing-list'
 import type { InvoiceRow } from '../domain/invoice-export'
-import { invoiceLabels, money, shortDate, type Service } from '../domain/operations'
+import { money, shortDate, type Service } from '../domain/operations'
+import { BillingFilters } from './billing-filters'
+import { BillingStatusBadge } from './billing-status-badge'
 import { downloadInvoiceCsv } from './invoice-csv'
 import { RouteLabel } from './operation-primitives'
 
@@ -113,7 +112,11 @@ function PageFooter({
         pageCount={slice.pageCount}
         onPageChange={onPageChange}
         ariaLabel={label}
-        summary={`${slice.first}–${slice.last} de ${slice.count}`}
+        summary={
+          <span aria-live="polite">
+            {slice.first}–{slice.last} de {slice.count}
+          </span>
+        }
         siblingCount={0}
       />
     </div>
@@ -259,14 +262,14 @@ function ServiceTable({
 }) {
   const slice = billingPageSlice(rows, search.paginaServicios)
   const order = search.ordenServicios ?? defaultServiceSort
-  const pending = rows.filter((service) => billingStatus(service) === 'pending').length
+  const pending = rows.filter((service) => billingStatus(service) !== 'invoiced').length
   return (
     <TableFrame
       summary={
         <p className="text-muted-foreground">
           {rows.length} {rows.length === 1 ? 'servicio' : 'servicios'} ·{' '}
           <strong className="text-foreground font-semibold tabular-nums">
-            {pending} por facturar
+            {pending} por completar
           </strong>
         </p>
       }
@@ -302,7 +305,6 @@ function ServiceTable({
           </thead>
           <tbody className="divide-border divide-y">
             {slice.rows.map((service) => {
-              const pending = billingStatus(service) === 'pending'
               return (
                 <tr key={service.reference} className="hover:bg-muted/50 relative cursor-pointer">
                   <td className="px-3 py-1.5">
@@ -323,12 +325,10 @@ function ServiceTable({
                     <RouteLabel trip={service.trip} />
                   </td>
                   <td className="px-2 py-2">
-                    <Badge
-                      variant={pending ? 'outline' : 'success'}
+                    <BillingStatusBadge
+                      service={service}
                       className="px-1 text-[10px] whitespace-normal sm:px-2 sm:text-xs"
-                    >
-                      {pending ? 'Por facturar' : 'Facturado'}
-                    </Badge>
+                    />
                   </td>
                   <td className="px-3 py-2 text-right font-semibold tabular-nums">
                     <span className="inline-flex items-center gap-1.5">
@@ -352,95 +352,6 @@ function ServiceTable({
   )
 }
 
-const kindItems = [
-  { id: '', label: 'Todos' },
-  ...Object.entries(invoiceLabels).map(([id, label]) => ({ id, label })),
-]
-const statusItems = [
-  { id: '', label: 'Todos' },
-  { id: 'pending', label: 'Por facturar' },
-  { id: 'invoiced', label: 'Facturado' },
-]
-
-function BillingFilters({
-  dates,
-  search,
-  update,
-}: {
-  dates: string[]
-  search: BillingSearch
-  update: UpdateSearch
-}) {
-  const tab = search.tab ?? (search.ref ? 'servicios' : 'facturas')
-  const invoices = tab === 'facturas'
-  const filtered = Boolean(search.q || search.fecha || (invoices ? search.tipo : search.estado))
-  const resetPages = { ref: undefined, paginaFacturas: undefined, paginaServicios: undefined }
-  return (
-    <div className="no-print flex flex-wrap items-end gap-2">
-      <SearchField
-        aria-label="Buscar en facturación"
-        placeholder={invoices ? 'Factura, cliente o trayecto' : 'Servicio, cliente o trayecto'}
-        className="w-full min-w-0 sm:w-56"
-        value={search.q ?? ''}
-        onChange={(q) => update({ ...resetPages, q: q || undefined })}
-      />
-      <SelectField
-        label="Fecha del servicio"
-        className="min-w-0 flex-1 sm:w-40 sm:flex-none"
-        items={[
-          { id: '', label: 'Todas' },
-          ...dates.map((day) => ({ id: day, label: shortDate(day) })),
-        ]}
-        getItemKey={(item) => item.id}
-        getItemLabel={(item) => item.label}
-        value={search.fecha ?? ''}
-        onChange={(value) =>
-          update({
-            ...resetPages,
-            fecha: typeof value === 'string' ? value || undefined : undefined,
-          })
-        }
-      />
-      <SelectField
-        key={tab}
-        label={invoices ? 'Tipo de factura' : 'Estado de facturación'}
-        className="min-w-0 flex-1 sm:w-44 sm:flex-none"
-        items={invoices ? kindItems : statusItems}
-        getItemKey={(item) => item.id}
-        getItemLabel={(item) => item.label}
-        value={(invoices ? search.tipo : search.estado) ?? ''}
-        onChange={(id) => {
-          if (invoices) {
-            const tipo = id === 'single' || id === 'deposit' || id === 'balance' ? id : undefined
-            update({ tipo, paginaFacturas: undefined })
-          } else {
-            const estado = id === 'pending' || id === 'invoiced' ? id : undefined
-            update({ estado, paginaServicios: undefined })
-          }
-        }}
-      />
-      {filtered ? (
-        <IconButton
-          label="Limpiar filtros"
-          variant="ghost"
-          size="sm"
-          className="size-9"
-          onPress={() =>
-            update({
-              ...resetPages,
-              q: undefined,
-              fecha: undefined,
-              ...(invoices ? { tipo: undefined } : { estado: undefined }),
-            })
-          }
-        >
-          <X size={15} aria-hidden="true" />
-        </IconButton>
-      ) : null}
-    </div>
-  )
-}
-
 export function BillingList({
   services,
   search,
@@ -450,7 +361,7 @@ export function BillingList({
   search: BillingSearch
   update: UpdateSearch
 }) {
-  const { dates, invoices, services: published } = selectBillingResults(services, search)
+  const { customers, invoices, services: published } = selectBillingResults(services, search)
   const tab = search.tab ?? (search.ref ? 'servicios' : 'facturas')
   return (
     <Tabs
@@ -472,7 +383,7 @@ export function BillingList({
           </span>
         </TabsTrigger>
       </TabsList>
-      <BillingFilters dates={dates} search={search} update={update} />
+      <BillingFilters customers={customers} search={search} tab={tab} update={update} />
       <TabsContent id="facturas" className="min-w-0 p-0">
         <InvoiceTable rows={invoices} search={search} update={update} />
       </TabsContent>
