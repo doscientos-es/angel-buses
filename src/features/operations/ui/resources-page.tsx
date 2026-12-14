@@ -86,9 +86,8 @@ function DriverProfileFields({
         name="document"
         errorMessage={errors.document}
         onChange={() => onEdit('document')}
-        label="DNI o NIE"
+        label="DNI o NIE (opcional)"
         placeholder="12345678Z"
-        description={errors.document ? undefined : 'Opcional.'}
         autoComplete="off"
         autoCapitalize="characters"
         maxLength={12}
@@ -107,8 +106,7 @@ function DriverProfileFields({
         errorMessage={errors.licenceExpiry}
         onChange={() => onEdit('licenceExpiry')}
         type="date"
-        label="Caducidad del carnet"
-        description={errors.licenceExpiry ? undefined : 'Opcional.'}
+        label="Caducidad del carnet (opcional)"
         defaultValue={driver?.licenceExpiry ?? ''}
       />
       <TextField
@@ -343,11 +341,6 @@ export function ResourcesPage({
           name="name"
           label={kind === 'drivers' ? 'Nombre y apellidos' : 'Nombre del vehículo'}
           placeholder={kind === 'drivers' ? 'P. ej. Marta Vidal' : 'P. ej. Autocar 05'}
-          description={
-            kind === 'drivers'
-              ? 'Así aparecerá en Tráfico y en su cuenta de conductor.'
-              : 'Nombre interno para reconocerlo al asignar servicios.'
-          }
           autoComplete="off"
           required
           minLength={2}
@@ -375,7 +368,6 @@ export function ResourcesPage({
               name="seats"
               label="Plazas"
               placeholder="P. ej. 55"
-              description="Entre 1 y 90. Tráfico no asignará grupos más grandes."
               type="number"
               inputMode="numeric"
               autoComplete="off"
@@ -387,9 +379,8 @@ export function ResourcesPage({
             />
             <TextField
               name="plate"
-              label="Matrícula o identificador"
+              label="Matrícula (opcional)"
               placeholder="P. ej. 1234 ABC"
-              description="Opcional."
               autoComplete="off"
               autoCapitalize="characters"
               maxLength={20}
