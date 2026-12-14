@@ -29,12 +29,18 @@ import { useExpenses } from '@/features/expenses'
 import { useWorkspace } from '@/features/operations'
 
 const sections = [
-  { to: '/', name: 'Solicitudes', icon: Inbox },
-  { to: '/trafico', name: 'Tráfico', icon: CalendarDays },
-  { to: '/facturacion', name: 'Facturación', icon: FileText },
-  { to: '/conductor', name: 'Conductor', icon: Smartphone },
-  { to: '/gastos', name: 'Gastos', icon: ReceiptText },
-  { to: '/recursos', name: 'Recursos', icon: UsersRound },
+  { to: '/', name: 'Solicitudes', icon: Inbox, sector: 'clients' },
+  { to: '/trafico', name: 'Tráfico', icon: CalendarDays, sector: 'operations' },
+  { to: '/facturacion', name: 'Facturación', icon: FileText, sector: 'clients' },
+  { to: '/conductor', name: 'Conductor', icon: Smartphone, sector: 'operations' },
+  { to: '/gastos', name: 'Gastos', icon: ReceiptText, sector: 'management' },
+  { to: '/recursos', name: 'Recursos', icon: UsersRound, sector: 'management' },
+] as const
+/** Sectores de la barra lateral de escritorio, en este orden. */
+const sectors = [
+  { id: 'clients', label: 'Clientes' },
+  { id: 'operations', label: 'Operaciones' },
+  { id: 'management', label: 'Gestión' },
 ] as const
 
 function Brand({
@@ -62,31 +68,49 @@ function Brand({
 function Navigation({ mobile }: { mobile?: boolean }) {
   const { account } = useDemoAuth()
   if (!account) return null
-  return (
-    <nav
-      aria-label="Módulos"
-      className={mobile ? 'grid auto-cols-fr grid-flow-col gap-0.5 px-1.5' : 'grid gap-0.5'}
+  const visible = sections.filter(({ to }) => canOpen(account, to))
+  const link = ({ to, name, icon: Icon }: (typeof sections)[number]) => (
+    <Link
+      key={to}
+      to={to}
+      activeOptions={{ exact: to === '/', includeSearch: false }}
+      activeProps={{ 'aria-current': 'page' }}
+      className={
+        mobile
+          ? 'app-nav-link text-muted-foreground flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded px-0.5 text-[10px] font-semibold'
+          : 'app-nav-link app-nav-link-side text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring relative flex min-h-9 items-center gap-2.5 rounded-lg px-3 text-[13px] font-medium outline-none focus-visible:ring-2'
+      }
     >
-      {sections
-        .filter(({ to }) => canOpen(account, to))
-        .map(({ to, name, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            activeOptions={{ exact: to === '/', includeSearch: false }}
-            activeProps={{ 'aria-current': 'page' }}
-            className={
-              mobile
-                ? 'app-nav-link text-muted-foreground flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded px-0.5 text-[10px] font-semibold'
-                : 'app-nav-link app-nav-link-side text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring relative flex min-h-9 items-center gap-2.5 rounded-lg px-3 text-[13px] font-medium outline-none focus-visible:ring-2'
-            }
-          >
-            <Icon aria-hidden="true" className="app-nav-icon shrink-0" size={16} />
-            <span className="max-w-full truncate">
-              {mobile && to === '/facturacion' ? 'Facturas' : name}
-            </span>
-          </Link>
-        ))}
+      <Icon aria-hidden="true" className="app-nav-icon shrink-0" size={16} />
+      <span className="max-w-full truncate">
+        {mobile && to === '/facturacion' ? 'Facturas' : name}
+      </span>
+    </Link>
+  )
+  if (mobile)
+    return (
+      <nav aria-label="Módulos" className="grid auto-cols-fr grid-flow-col gap-0.5 px-1.5">
+        {visible.map(link)}
+      </nav>
+    )
+  // Escritorio: módulos agrupados por sector; los sectores sin módulos visibles no se muestran.
+  return (
+    <nav aria-label="Módulos" className="grid gap-4">
+      {sectors.map(({ id, label }) => {
+        const items = visible.filter((item) => item.sector === id)
+        if (!items.length) return null
+        return (
+          <div key={id} className="grid gap-0.5" role="group" aria-labelledby={'sector-' + id}>
+            <p
+              id={'sector-' + id}
+              className="text-muted-foreground mb-1 px-3 text-[11px] font-semibold tracking-wider uppercase"
+            >
+              {label}
+            </p>
+            {items.map(link)}
+          </div>
+        )
+      })}
     </nav>
   )
 }
@@ -111,9 +135,6 @@ export function Shell({ children }: { children: ReactNode }) {
           <Brand home={account.home} />
         </AppShellSidebarHeader>
         <AppShellSidebarContent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3">
-          <p className="text-muted-foreground mb-1.5 px-3 text-[11px] font-semibold tracking-wider uppercase">
-            Menú
-          </p>
           <Navigation />
         </AppShellSidebarContent>
         <AppShellSidebarFooter className="border-border shrink-0 border-t p-3">
