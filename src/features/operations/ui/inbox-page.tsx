@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -141,9 +140,9 @@ export function InboxPage({
             >
               {label}
               {id === 'new' && count > 0 ? (
-                <Badge variant="outline" className="px-1 text-[10px]">
+                <span className="bg-primary text-primary-foreground grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums">
                   {count}
-                </Badge>
+                </span>
               ) : null}
             </Link>
           ))}
