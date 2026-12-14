@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseInboxSearch, queryRequests } from './list-query'
+import { parseClientsSearch, parseInboxSearch, queryClients, queryRequests } from './list-query'
 import { fallbackTrip, type Service } from './operations'
 
 function row(reference: string, extra: Partial<Service> = {}): Service {
@@ -41,5 +41,33 @@ describe('requests query', () => {
       queryRequests(rows, { orden: 'importe', dir: 'desc' }).rows.map((entry) => entry.reference),
     ).toEqual(['003', '002', '001', '004'])
     expect(rows[0]?.reference).toBe('004')
+  })
+})
+
+describe('clients query', () => {
+  it('groups names from requests without accents or extra whitespace and counts reservations', () => {
+    const rows = [
+      row('001', { customer: ' Òscar   Serra ' }),
+      row('002', { customer: 'oscar serra', stage: 'booked' }),
+      row('003', { customer: 'Marta', stage: 'denied' }),
+      row('004', { customer: ' ' }),
+    ]
+    expect(queryClients(rows, { q: 'oscar' }).rows).toEqual([
+      { name: 'Òscar Serra', requests: 2, bookings: 1 },
+    ])
+    expect(queryClients(rows, {}).total).toBe(2)
+  })
+
+  it('sorts and paginates the filtered clients, and validates URL state', () => {
+    const rows = Array.from({ length: 12 }, (_, index) =>
+      row(String(index), { customer: `Cliente ${index + 1}` }),
+    )
+    const result = queryClients(rows, parseClientsSearch({ q: 'cliente', pagina: '2' }))
+    expect(result.total).toBe(12)
+    expect(result.rows.map((client) => client.name)).toEqual(['Cliente 11', 'Cliente 12'])
+    expect(parseClientsSearch({ q: 123, pagina: '-1' })).toEqual({
+      q: undefined,
+      pagina: undefined,
+    })
   })
 })

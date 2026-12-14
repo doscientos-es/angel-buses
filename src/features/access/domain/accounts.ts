@@ -6,6 +6,7 @@ export type WorkspacePath =
   | '/conductor'
   | '/gastos'
   | '/recursos'
+  | '/clientes'
 export type DemoAccount = {
   id: string
   name: string
@@ -60,7 +61,7 @@ export function canOpen(account: DemoAccount, path: string) {
   if (account.role === 'admin' || account.home === path) return true
   if (
     account.role === 'office' &&
-    (path === '/facturacion' || /^\/facturacion\/[^/]+$/u.test(path))
+    (path === '/clientes' || path === '/facturacion' || /^\/facturacion\/[^/]+$/u.test(path))
   )
     return true
   if (account.role === 'traffic' && path === '/recursos') return true

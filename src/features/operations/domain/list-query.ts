@@ -49,6 +49,7 @@ export type ResourcesSearch = ListState<SortKey<typeof resourceOrders>> & {
   tab?: ResourceKind
   q?: string
 }
+export type ClientsSearch = { q?: string; pagina?: number }
 
 function enumValue<const T extends string>(input: unknown, values: readonly T[]): T | undefined {
   return values.find((value) => value === input)
@@ -97,6 +98,9 @@ export function parseResourcesSearch(input: Record<string, unknown>): ResourcesS
     q: safeText(input.q, 160),
   }
 }
+export function parseClientsSearch(input: Record<string, unknown>): ClientsSearch {
+  return { q: safeText(input.q, 160), pagina: parseList(input, []).pagina }
+}
 function normalize(value: string) {
   return value
     .normalize('NFD')
@@ -132,6 +136,24 @@ function paginate<T>(rows: T[], target = 1, size = 10) {
   }
 }
 export type ListPage = Omit<ReturnType<typeof paginate<unknown>>, 'rows'>
+
+/** Los clientes de la demo proceden de solicitudes, no de un directorio independiente. */
+export function queryClients(services: Service[], search: ClientsSearch) {
+  const clients = new Map<string, { name: string; requests: number; bookings: number }>()
+  for (const service of services) {
+    const name = service.customer.trim().replace(/\s+/gu, ' ')
+    if (!name) continue
+    const key = normalize(name)
+    const client = clients.get(key) ?? { name, requests: 0, bookings: 0 }
+    client.requests += 1
+    if (isBooked(service)) client.bookings += 1
+    clients.set(key, client)
+  }
+  const rows = [...clients.values()]
+    .filter((client) => matchesText(search.q, [client.name]))
+    .sort((a, b) => collator.compare(a.name, b.name))
+  return paginate(rows, search.pagina)
+}
 
 export function queryRequests(services: Service[], search: InboxSearch) {
   const rows = services.filter((row) => {

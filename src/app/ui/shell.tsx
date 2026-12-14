@@ -18,6 +18,7 @@ import {
   ReceiptText,
   RotateCcw,
   Smartphone,
+  UserRound,
   UsersRound,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -28,6 +29,7 @@ import { useWorkspace } from '@/features/operations'
 
 const sections = [
   { to: '/', name: 'Solicitudes', icon: Inbox },
+  { to: '/clientes', name: 'Clientes', icon: UserRound },
   { to: '/trafico', name: 'Tráfico', icon: CalendarDays },
   { to: '/facturacion', name: 'Facturación', icon: FileText },
   { to: '/conductor', name: 'Conductor', icon: Smartphone },
@@ -51,7 +53,7 @@ function Navigation({ mobile }: { mobile?: boolean }) {
   return (
     <nav
       aria-label="Módulos"
-      className={mobile ? 'grid auto-cols-fr grid-flow-col gap-0.5 px-1.5' : 'grid gap-0.5'}
+      className={mobile ? 'flex gap-0.5 overflow-x-auto px-1.5' : 'grid gap-0.5'}
     >
       {sections
         .filter(({ to }) => canOpen(account, to))
@@ -63,7 +65,7 @@ function Navigation({ mobile }: { mobile?: boolean }) {
             activeProps={{ 'aria-current': 'page' }}
             className={
               mobile
-                ? 'app-nav-link text-muted-foreground flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded px-0.5 text-[10px] font-semibold'
+                ? 'app-nav-link text-muted-foreground flex min-h-11 min-w-16 flex-1 flex-col items-center justify-center gap-1 rounded px-0.5 text-[10px] font-semibold'
                 : 'app-nav-link text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-8 items-center gap-2 rounded-md px-2.5 text-xs font-semibold'
             }
           >
