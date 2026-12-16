@@ -1,7 +1,13 @@
-import type { Driver, Vehicle, Workspace } from '../domain/operations'
+import {
+  licenceTypes,
+  type Driver,
+  type DriverProfile,
+  type Vehicle,
+  type Workspace,
+} from '../domain/operations'
 
 export type ResourceAction =
-  | { kind: 'saveDriver'; id?: string; name: string }
+  | { kind: 'saveDriver'; id?: string; name: string; profile?: DriverProfile }
   | { kind: 'removeDriver'; id: string }
   | { kind: 'saveVehicle'; id?: string; name: string; seats: number; plate: string }
   | { kind: 'removeVehicle'; id: string }
@@ -24,6 +30,90 @@ function assertName(name: string, others: { id: string; name: string }[], id?: s
   if (others.some((o) => o.id !== id && o.name.toLowerCase() === name.toLowerCase()))
     throw new Error('Ya existe un recurso con ese nombre.')
 }
+export type DriverField = 'name' | 'email' | 'phone' | 'document' | 'licenceExpiry' | 'hiredOn'
+/**
+ * Errores del formulario de conductor, uno por campo, para mostrarlos bajo cada input.
+ * En el formulario el correo y el teléfono son obligatorios.
+ */
+export function driverFieldErrors(
+  name: string,
+  profile: DriverProfile,
+  drivers: { id: string; name: string }[],
+  id?: string,
+): Partial<Record<DriverField, string>> {
+  const errors: Partial<Record<DriverField, string>> = {}
+  const clean = name.trim().replace(/\s+/gu, ' ')
+  if (clean.length < 2) errors.name = 'Escribe el nombre y los apellidos.'
+  else if (clean.length > 60) errors.name = 'Máximo 60 caracteres.'
+  else if (drivers.some((d) => d.id !== id && d.name.toLowerCase() === clean.toLowerCase()))
+    errors.name = 'Ya existe un conductor con ese nombre.'
+  const email = profile.email?.trim() ?? ''
+  if (!email) errors.email = 'Escribe el correo electrónico.'
+  else if (!emailPattern.test(email)) errors.email = 'Correo no válido.'
+  const phone = profile.phone?.trim() ?? ''
+  if (!phone) errors.phone = 'Escribe el teléfono.'
+  else if (!phoneOk(phone)) errors.phone = 'Debe tener al menos 9 dígitos.'
+  const document = normalizeDocument(profile.document)
+  if (document && !documentPattern.test(document)) errors.document = 'DNI o NIE no válido.'
+  if (profile.licenceExpiry && !isoDate.test(profile.licenceExpiry))
+    errors.licenceExpiry = 'Fecha no válida.'
+  if (profile.hiredOn && !isoDate.test(profile.hiredOn)) errors.hiredOn = 'Fecha no válida.'
+  return errors
+}
+export type VehicleField = 'name' | 'seats' | 'plate'
+/** Errores del formulario de vehículo, uno por campo, para mostrarlos bajo cada input. */
+export function vehicleFieldErrors(
+  name: string,
+  seats: string,
+  plate: string,
+  vehicles: { id: string; name: string }[],
+  id?: string,
+): Partial<Record<VehicleField, string>> {
+  const errors: Partial<Record<VehicleField, string>> = {}
+  const clean = name.trim().replace(/\s+/gu, ' ')
+  if (clean.length < 2) errors.name = 'Escribe el nombre del vehículo.'
+  else if (clean.length > 60) errors.name = 'Máximo 60 caracteres.'
+  else if (vehicles.some((v) => v.id !== id && v.name.toLowerCase() === clean.toLowerCase()))
+    errors.name = 'Ya existe un vehículo con ese nombre.'
+  const count = Number(seats)
+  if (!seats.trim()) errors.seats = 'Escribe las plazas.'
+  else if (!Number.isInteger(count) || count < 1 || count > 90)
+    errors.seats = 'Entre 1 y 90 plazas.'
+  if (plate.trim().length > 20) errors.plate = 'Máximo 20 caracteres.'
+  return errors
+}
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
+const documentPattern = /^([XYZ]\d{7}|\d{8})[A-Z]$/u
+const phoneOk = (phone: string) =>
+  phone.replace(/\D/gu, '').length >= 9 && /^\+?[\d\s]+$/u.test(phone)
+const normalizeDocument = (value?: string) =>
+  value?.trim().toUpperCase().replace(/[\s-]/gu, '') || undefined
+const isoDate = /^\d{4}-\d{2}-\d{2}$/u
+/** Limpia y valida la ficha del conductor; los campos vacíos no se guardan. */
+function cleanProfile(input: DriverProfile = {}): DriverProfile {
+  const email = input.email?.trim().toLowerCase() || undefined
+  const phone = input.phone?.trim().replace(/\s+/gu, ' ') || undefined
+  const document = normalizeDocument(input.document)
+  if (email && !emailPattern.test(email)) throw new Error('El correo electrónico no es válido.')
+  if (phone && !phoneOk(phone)) throw new Error('El teléfono debe tener al menos 9 dígitos.')
+  if (document && !documentPattern.test(document))
+    throw new Error('El DNI o NIE no es válido (p. ej. 12345678Z).')
+  if (input.licence && !licenceTypes.includes(input.licence))
+    throw new Error('Elige un tipo de carnet válido.')
+  for (const date of [input.licenceExpiry, input.hiredOn])
+    if (date && !isoDate.test(date)) throw new Error('Revisa las fechas.')
+  const profile: DriverProfile = {
+    email,
+    phone,
+    document,
+    licence: input.licence,
+    licenceExpiry: input.licenceExpiry || undefined,
+    hiredOn: input.hiredOn || undefined,
+  }
+  return Object.fromEntries(
+    Object.entries(profile).filter(([, value]) => value !== undefined),
+  ) as DriverProfile
+}
 const inUse = (ws: Workspace, key: 'vehicleId' | 'driverId', id: string) =>
   ws.services.filter((s) => ['assigned', 'published'].includes(s.stage) && s[key] === id)
 
@@ -43,6 +133,7 @@ export function applyResourceAction(ws: Workspace, action: ResourceAction): Work
           ),
         name,
         initials: initialsOf(name),
+        ...cleanProfile(action.profile),
       }
       const list = action.id
         ? drivers.map((d) => (d.id === action.id ? driver : d))

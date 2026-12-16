@@ -1,6 +1,6 @@
 import { Badge, Card, CardContent } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
-import { BusFront, CalendarClock, Receipt, UserRound, Users } from 'lucide-react'
+import { Receipt } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { useDemoAuth } from '@/features/access'
@@ -16,12 +16,24 @@ import {
   type DriverFilter,
   visiblePublishedServices,
 } from '../domain/driver-agenda'
-import { shortDate, type Service } from '../domain/operations'
+import type { Service } from '../domain/operations'
 import { calendarNowMinutes, calendarToday } from '../domain/traffic-calendar'
 import { AssignedResourceFilters } from './assigned-resource-filters'
-import { EmptyBlock, RouteLabel, TripPin, WorkspacePage } from './operation-primitives'
+import { EmptyBlock, WorkspacePage } from './operation-primitives'
 import { RouteMapPreview } from './route-map-preview'
 import { ServiceQrButton } from './service-qr'
+
+const longDay = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+/** «vie, 18 dic» para una fecha `YYYY-MM-DD`. */
+const dayLabel = (date: string) => longDay.format(new Date(date + 'T12:00:00Z')).replaceAll('.', '')
+
+const textAction =
+  'text-primary hover:bg-muted focus-visible:ring-ring -ml-2 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs font-semibold outline-none focus-visible:ring-2'
 
 function AssignedService({
   service,
@@ -40,22 +52,25 @@ function AssignedService({
 }) {
   const { customer, reference, trip } = service
   const pending = isPending(service, now)
+  const details = [driverName, vehicleName, trip.passengers + ' viajeros'].filter(Boolean)
 
   return (
     <Card
       variant="flat"
       className={
-        'bg-background gap-0 rounded-lg border py-0 ' +
+        'bg-background gap-0 rounded-xl border py-0 ' +
         (isNext ? 'border-primary ring-primary/15 ring-2' : 'border-border') +
         (pending ? '' : ' opacity-75')
       }
     >
-      <CardContent className="grid gap-3 p-3 min-[900px]:grid-cols-[minmax(0,1.1fr)_minmax(14rem,1fr)] sm:p-4">
+      <CardContent className="grid gap-4 p-4 min-[900px]:grid-cols-[minmax(0,1.1fr)_minmax(14rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-sm font-bold break-words">{customer}</h2>
-              <p className="text-muted-foreground mt-1 text-xs tabular-nums">{reference}</p>
+              <h2 className="text-base leading-tight font-bold break-words">{customer}</h2>
+              <p className="text-muted-foreground mt-1 text-xs tabular-nums first-letter:uppercase">
+                {dayLabel(trip.date)} · {reference}
+              </p>
             </div>
             {isNext ? (
               <Badge variant="info">Siguiente · {daysUntilLabel(trip.date, now.date)}</Badge>
@@ -65,38 +80,38 @@ function AssignedService({
               <Badge variant="neutral">Realizado</Badge>
             )}
           </div>
-          <div className="min-w-0 text-sm font-semibold">
-            <TripPin>
-              <RouteLabel trip={trip} />
-            </TripPin>
-          </div>
-          <ul className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
-            <li className="flex items-center gap-1.5 tabular-nums">
-              <CalendarClock size={14} aria-hidden="true" />
-              {shortDate(trip.date)} · {trip.departure}–{trip.arrival}
+          {/* Trayecto: hora y lugar de salida y de llegada, unidos por una línea fina. */}
+          <ol className="relative grid gap-2 pl-5 text-sm" aria-label="Trayecto">
+            <span
+              aria-hidden="true"
+              className="bg-border absolute top-2 bottom-2 left-[5px] w-px"
+            />
+            <li className="relative flex items-baseline gap-2">
+              <span
+                aria-hidden="true"
+                className="border-primary bg-background absolute top-1.5 -left-5 size-[11px] rounded-full border-2"
+              />
+              <span className="text-muted-foreground w-11 shrink-0 text-xs tabular-nums">
+                {trip.departure}
+              </span>
+              <span className="font-semibold">{trip.origin || 'Origen por revisar'}</span>
             </li>
-            {driverName ? (
-              <li className="flex items-center gap-1.5">
-                <UserRound size={14} aria-hidden="true" /> {driverName}
-              </li>
-            ) : null}
-            {vehicleName ? (
-              <li className="flex items-center gap-1.5">
-                <BusFront size={14} aria-hidden="true" /> {vehicleName}
-              </li>
-            ) : null}
-            <li className="flex items-center gap-1.5">
-              <Users size={14} aria-hidden="true" /> {trip.passengers} viajeros
+            <li className="relative flex items-baseline gap-2">
+              <span
+                aria-hidden="true"
+                className="bg-primary absolute top-1.5 -left-5 size-[11px] rounded-full"
+              />
+              <span className="text-muted-foreground w-11 shrink-0 text-xs tabular-nums">
+                {trip.arrival}
+              </span>
+              <span className="font-semibold">{trip.destination || 'Destino por revisar'}</span>
             </li>
-          </ul>
-          <div className="flex flex-wrap items-center gap-x-4">
-            <ServiceQrButton reference={reference} />
+          </ol>
+          <p className="text-muted-foreground text-xs">{details.join(' · ')}</p>
+          <div className="mt-auto flex flex-wrap items-center gap-x-2">
+            <ServiceQrButton reference={reference} className={textAction} />
             {canRegisterExpense ? (
-              <Link
-                to="/gastos"
-                search={{ servicio: reference }}
-                className="text-primary hover:bg-muted focus-visible:ring-ring inline-flex min-h-10 items-center gap-1.5 rounded px-2 text-xs font-semibold focus-visible:ring-2"
-              >
+              <Link to="/gastos" search={{ servicio: reference }} className={textAction}>
                 <Receipt size={15} aria-hidden="true" /> Registrar gasto
               </Link>
             ) : null}

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { runAutomations } from '../application/confirmation-automation'
-import { applyResourceAction } from '../application/resource-actions'
+import {
+  applyResourceAction,
+  driverFieldErrors,
+  vehicleFieldErrors,
+} from '../application/resource-actions'
 import { applyServiceAction, defaultQuote } from '../application/service-actions'
 import { localAssistant } from '../infrastructure/demo-adapters'
 import { createFixture, fixture } from '../infrastructure/sample-data'
@@ -19,6 +23,57 @@ describe('conductores, vehiculos y servicios editables', () => {
     next = applyResourceAction(next, { kind: 'removeDriver', id: 'conductor-04' })
     expect(next.resources.drivers).toHaveLength(3)
     expect(() => applyResourceAction(next, { kind: 'saveDriver', name: 'marta vidal' })).toThrow()
+  })
+  it('guarda la ficha del conductor limpia y rechaza datos no válidos', () => {
+    const next = applyResourceAction(ws, {
+      kind: 'saveDriver',
+      name: 'Pau Sala',
+      profile: {
+        email: ' Pau@TorresBus.es ',
+        phone: '600  123 456',
+        document: '12345678-z',
+        licence: 'D',
+        licenceExpiry: '2030-05-01',
+        hiredOn: '2026-12-14',
+      },
+    })
+    expect(next.resources.drivers.at(-1)).toMatchObject({
+      email: 'pau@torresbus.es',
+      phone: '600 123 456',
+      document: '12345678Z',
+      licence: 'D',
+      licenceExpiry: '2030-05-01',
+      hiredOn: '2026-12-14',
+    })
+    const bad = (profile: object) => () =>
+      applyResourceAction(ws, { kind: 'saveDriver', name: 'Pau Sala', profile })
+    expect(bad({ email: 'pau@' })).toThrow(/correo/u)
+    expect(bad({ phone: '12345' })).toThrow(/teléfono/u)
+    expect(bad({ document: 'ABC' })).toThrow(/DNI/u)
+  })
+  it('marca cada campo incorrecto del formulario de conductor', () => {
+    const drivers = ws.resources.drivers
+    expect(driverFieldErrors('X', {}, drivers)).toMatchObject({
+      name: expect.any(String),
+      email: expect.any(String),
+      phone: expect.any(String),
+    })
+    expect(
+      Object.keys(
+        driverFieldErrors('Marta Vidal', { email: 'a@', phone: '12', document: 'ABC' }, drivers),
+      ).sort(),
+    ).toEqual(['document', 'email', 'name', 'phone'])
+    expect(
+      driverFieldErrors('Pau Sala', { email: 'pau@torresbus.es', phone: '600123456' }, drivers),
+    ).toEqual({})
+  })
+  it('marca cada campo incorrecto del formulario de vehiculo', () => {
+    const vehicles = ws.resources.vehicles
+    expect(Object.keys(vehicleFieldErrors('', '', '', vehicles)).sort()).toEqual(['name', 'seats'])
+    expect(vehicleFieldErrors('Autocar 99', '120', '', vehicles)).toEqual({
+      seats: expect.any(String),
+    })
+    expect(vehicleFieldErrors('Autocar 99', '55', '1234 ABC', vehicles)).toEqual({})
   })
   it('no elimina recursos asignados ni reduce plazas por debajo de los viajeros', () => {
     const used = ws.services.find((s) => s.stage === 'published' && s.vehicleId && s.driverId)

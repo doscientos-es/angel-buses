@@ -7,13 +7,20 @@ import {
   SearchField,
   SegmentedControl,
   SegmentedControlItem,
+  SelectField,
   TextField,
   toast,
 } from '@doscientos/ui'
 import { BusFront, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 
-import type { ResourceAction } from '../application/resource-actions'
+import {
+  driverFieldErrors,
+  vehicleFieldErrors,
+  type DriverField,
+  type VehicleField,
+  type ResourceAction,
+} from '../application/resource-actions'
 import { simulateLatency } from '../application/service-hooks'
 import { useWorkspace } from '../application/workspace'
 import {
@@ -22,6 +29,8 @@ import {
   type ResourceKind,
   type ResourcesSearch,
 } from '../domain/list-query'
+import { licenceTypes, type Driver, type LicenceType } from '../domain/operations'
+import { calendarToday } from '../domain/traffic-calendar'
 import { ListPagination, nextOrder, SortControl, SortField } from './operation-list-controls'
 import { EmptyBlock, WorkspacePage } from './operation-primitives'
 
@@ -32,6 +41,87 @@ type Editing =
   | null
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? '')
+
+const licenceItems = licenceTypes.map((id) => ({ id, label: 'Carnet ' + id }))
+
+/** Ficha del conductor como usuario: contacto, documento y carnet. */
+type FieldErrors = Partial<Record<DriverField | VehicleField, string>>
+
+function DriverProfileFields({
+  driver,
+  errors,
+  onEdit,
+}: {
+  driver?: Driver
+  errors: FieldErrors
+  /** Al tocar un campo se borra su error. */
+  onEdit: (field: DriverField) => void
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <TextField
+        name="email"
+        errorMessage={errors.email}
+        onChange={() => onEdit('email')}
+        type="email"
+        label="Correo electrónico"
+        placeholder="nombre@torresbus.es"
+        autoComplete="off"
+        required
+        maxLength={80}
+        defaultValue={driver?.email ?? ''}
+      />
+      <TextField
+        name="phone"
+        errorMessage={errors.phone}
+        onChange={() => onEdit('phone')}
+        type="tel"
+        inputMode="tel"
+        label="Teléfono"
+        placeholder="600 123 456"
+        autoComplete="off"
+        required
+        maxLength={20}
+        defaultValue={driver?.phone ?? ''}
+      />
+      <TextField
+        name="document"
+        errorMessage={errors.document}
+        onChange={() => onEdit('document')}
+        label="DNI o NIE (opcional)"
+        placeholder="12345678Z"
+        autoComplete="off"
+        autoCapitalize="characters"
+        maxLength={12}
+        defaultValue={driver?.document ?? ''}
+      />
+      <SelectField
+        name="licence"
+        label="Tipo de carnet"
+        items={licenceItems}
+        getItemKey={(item) => item.id}
+        getItemLabel={(item) => item.label}
+        defaultValue={driver?.licence ?? 'D'}
+      />
+      <TextField
+        name="licenceExpiry"
+        errorMessage={errors.licenceExpiry}
+        onChange={() => onEdit('licenceExpiry')}
+        type="date"
+        label="Caducidad del carnet (opcional)"
+        defaultValue={driver?.licenceExpiry ?? ''}
+      />
+      <TextField
+        name="hiredOn"
+        errorMessage={errors.hiredOn}
+        onChange={() => onEdit('hiredOn')}
+        type="date"
+        label="Fecha de alta"
+        defaultValue={driver?.hiredOn ?? calendarToday()}
+      />
+    </div>
+  )
+}
 
 export function ResourcesPage({
   search,
@@ -45,6 +135,14 @@ export function ResourcesPage({
   const kind = search.tab ?? 'drivers'
   const [editing, setEditing] = useState<Editing>(null)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const clearField = (field: DriverField | VehicleField) =>
+    setFieldErrors((current) => {
+      if (!current[field]) return current
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
   const [saving, setSaving] = useState(false)
   const saveInFlight = useRef(false)
   const result = queryResources(workspace, kind, search)
@@ -58,6 +156,7 @@ export function ResourcesPage({
   function close() {
     setEditing(null)
     setError('')
+    setFieldErrors({})
   }
   async function run(action: ResourceAction, message: string) {
     if (saveInFlight.current) return
@@ -79,19 +178,33 @@ export function ResourcesPage({
   function save(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget)
     const id = target?.id
-    if (kind === 'drivers')
-      void run({ kind: 'saveDriver', id, name: text(data, 'name') }, 'Conductor guardado')
-    else
-      void run(
-        {
-          kind: 'saveVehicle',
-          id,
-          name: text(data, 'name'),
-          seats: Number(text(data, 'seats')),
-          plate: text(data, 'plate'),
-        },
-        'Vehículo guardado',
-      )
+    if (kind === 'drivers') {
+      const licence = text(data, 'licence')
+      const name = text(data, 'name')
+      const profile = {
+        email: text(data, 'email'),
+        phone: text(data, 'phone'),
+        document: text(data, 'document'),
+        licence: licenceTypes.includes(licence as LicenceType)
+          ? (licence as LicenceType)
+          : undefined,
+        licenceExpiry: text(data, 'licenceExpiry'),
+        hiredOn: text(data, 'hiredOn'),
+      }
+      // Primero se marcan los campos incorrectos; solo si todo está bien se guarda.
+      const errors = driverFieldErrors(name, profile, drivers, id)
+      setFieldErrors(errors)
+      if (Object.keys(errors).length) return
+      void run({ kind: 'saveDriver', id, name, profile }, 'Conductor guardado')
+    } else {
+      const name = text(data, 'name')
+      const seats = text(data, 'seats')
+      const plate = text(data, 'plate')
+      const errors = vehicleFieldErrors(name, seats, plate, vehicles, id)
+      setFieldErrors(errors)
+      if (Object.keys(errors).length) return
+      void run({ kind: 'saveVehicle', id, name, seats: Number(seats), plate }, 'Vehículo guardado')
+    }
   }
   const Icon = kind === 'drivers' ? UserRound : BusFront
   const noun = kind === 'drivers' ? 'conductor' : 'vehículo'
@@ -99,7 +212,7 @@ export function ResourcesPage({
     <WorkspacePage
       title="Conductores y vehículos"
       actions={
-        <Button size="sm" onPress={() => setEditing({ kind, mode: 'new' })}>
+        <Button size="lg" onPress={() => setEditing({ kind, mode: 'new' })}>
           <Plus size={16} aria-hidden="true" /> Añadir {noun}
         </Button>
       }
@@ -221,31 +334,40 @@ export function ResourcesPage({
         isPending={saving}
         cancelLabel="Cancelar"
         onSubmit={save}
+        formProps={{ noValidate: true }}
       >
         <TextField
           key={target?.id ?? 'new'}
           name="name"
           label={kind === 'drivers' ? 'Nombre y apellidos' : 'Nombre del vehículo'}
           placeholder={kind === 'drivers' ? 'P. ej. Marta Vidal' : 'P. ej. Autocar 05'}
-          description={
-            kind === 'drivers'
-              ? 'Así aparecerá en Tráfico y en su cuenta de conductor.'
-              : 'Nombre interno para reconocerlo al asignar servicios.'
-          }
           autoComplete="off"
           required
           minLength={2}
           maxLength={60}
           defaultValue={target?.name ?? ''}
-          errorMessage={error && !/plazas|cabe/iu.test(error) ? error : undefined}
+          errorMessage={
+            fieldErrors.name ?? (error && !/plazas|cabe/iu.test(error) ? error : undefined)
+          }
+          onChange={() => {
+            clearField('name')
+            setError('')
+          }}
         />
+        {kind === 'drivers' ? (
+          <DriverProfileFields
+            key={target?.id ?? 'new'}
+            driver={target && 'initials' in target ? target : undefined}
+            errors={fieldErrors}
+            onEdit={clearField}
+          />
+        ) : null}
         {kind === 'vehicles' ? (
           <>
             <TextField
               name="seats"
               label="Plazas"
               placeholder="P. ej. 55"
-              description="Entre 1 y 90. Tráfico no asignará grupos más grandes."
               type="number"
               inputMode="numeric"
               autoComplete="off"
@@ -253,16 +375,23 @@ export function ResourcesPage({
               max={90}
               required
               defaultValue={String(target && 'seats' in target ? target.seats : '')}
-              errorMessage={error && /plazas|cabe/iu.test(error) ? error : undefined}
+              errorMessage={
+                fieldErrors.seats ?? (error && /plazas|cabe/iu.test(error) ? error : undefined)
+              }
+              onChange={() => {
+                clearField('seats')
+                setError('')
+              }}
             />
             <TextField
               name="plate"
-              label="Matrícula o identificador"
+              label="Matrícula (opcional)"
               placeholder="P. ej. 1234 ABC"
-              description="Opcional."
               autoComplete="off"
               autoCapitalize="characters"
               maxLength={20}
+              errorMessage={fieldErrors.plate}
+              onChange={() => clearField('plate')}
               defaultValue={target && 'plate' in target ? target.plate : ''}
             />
           </>

@@ -61,15 +61,17 @@ export function QrImage({ label, className }: { label: string; className?: strin
   )
 }
 
-export function ServiceQrButton({ reference }: { reference: string }) {
+export function ServiceQrButton({
+  reference,
+  className = 'text-primary hover:bg-muted focus-visible:ring-ring -ml-2 inline-flex min-h-10 items-center gap-1.5 self-start rounded px-2 text-xs font-semibold focus-visible:ring-2',
+}: {
+  reference: string
+  className?: string
+}) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-primary hover:bg-muted focus-visible:ring-ring -ml-2 inline-flex min-h-10 items-center gap-1.5 self-start rounded px-2 text-xs font-semibold focus-visible:ring-2"
-      >
+      <button type="button" onClick={() => setOpen(true)} className={className}>
         <QrCode size={15} aria-hidden="true" /> Ver QR
       </button>
       <Dialog open={open} onOpenChange={setOpen} title={'QR del servicio ' + reference}>

@@ -34,12 +34,12 @@ export function DriverExpenses({ view, onView }: { view: ExpenseView; onView: Ex
     <WorkspacePage
       title="Mis gastos"
       actions={
-        <Button size="sm" isDisabled={!services.length} onPress={() => setOpen(true)}>
+        <Button size="lg" isDisabled={!services.length} onPress={() => setOpen(true)}>
           <Plus size={16} aria-hidden="true" /> Registrar gasto
         </Button>
       }
     >
-      <div className="grid max-w-xl gap-4">
+      <div className="grid gap-4">
         {!services.length ? (
           <p role="status" className="text-muted-foreground text-sm">
             Cuando Tráfico te publique un servicio podrás registrar sus gastos.
@@ -81,6 +81,7 @@ export function DriverExpenses({ view, onView }: { view: ExpenseView; onView: Ex
                           : '')
                       }
                       onOpenReceipt={(index) => setViewer({ expense, index })}
+                      wide
                     />
                   )
                 })}

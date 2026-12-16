@@ -46,7 +46,22 @@ export type Service = {
   invoices: DemoInvoice[]
 }
 export type Vehicle = { id: string; name: string; seats: number; plate: string }
-export type Driver = { id: string; name: string; initials: string }
+/** Carnets profesionales con los que se puede conducir un autocar o minibús. */
+export const licenceTypes = ['D1', 'D', 'D1+E', 'D+E'] as const
+export type LicenceType = (typeof licenceTypes)[number]
+/** Datos de ficha del conductor como usuario. Opcionales: los conductores de ejemplo no los tienen. */
+export type DriverProfile = {
+  email?: string
+  phone?: string
+  /** DNI o NIE. */
+  document?: string
+  licence?: LicenceType
+  /** Caducidad del carnet, `YYYY-MM-DD`. */
+  licenceExpiry?: string
+  /** Fecha de alta en la empresa, `YYYY-MM-DD`. */
+  hiredOn?: string
+}
+export type Driver = { id: string; name: string; initials: string } & DriverProfile
 /** `clockOffsetMs` solo lo mueve la herramienta de demo «Simular paso del tiempo». */
 export type Workspace = {
   version: 2
