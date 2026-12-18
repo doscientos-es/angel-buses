@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@doscientos/ui':
-        specifier: 0.3.19
-        version: 0.3.19(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.3.20
+        version: 0.3.20(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/plus-jakarta-sans':
         specifier: 5.2.5
         version: 5.2.5
@@ -174,8 +174,8 @@ packages:
       vitest:
         optional: true
 
-  '@doscientos/ui@0.3.19':
-    resolution: {integrity: sha512-W0QRMgDVXqCp4BvLOBNggiOkvW3WW4pd6WMuH+en5RiJYSGPR7LvbGWxswOk+qq2RfDp4p1E0i4VEL9OMm+nZA==}
+  '@doscientos/ui@0.3.20':
+    resolution: {integrity: sha512-/JUgiH9hUJb/V9NHM+uZLX/K0E6rMyjx3TH9XwRQUSZFUdUbvuke3Hv25WAdKcEHBi6PL7IC7R9T6UB2DB7R9w==}
     peerDependencies:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
@@ -1973,7 +1973,7 @@ snapshots:
       - '@typescript-eslint/parser'
       - eslint
 
-  '@doscientos/ui@0.3.19(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@doscientos/ui@0.3.20(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@tanstack/react-table': 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1

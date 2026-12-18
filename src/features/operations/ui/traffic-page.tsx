@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, Dialog, SearchField, SelectField } from '@doscientos/ui'
+import { Button, Card, CardContent, EntityDetail, SearchField, SelectField } from '@doscientos/ui'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, BusFront, Clock3, Sparkles, Users } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -21,7 +21,15 @@ import { ListPagination, nextOrder, SortControl, SortField } from './operation-l
 import { EmptyBlock, RouteLabel, StatusBadge, WorkspacePage } from './operation-primitives'
 import { TrafficCalendarNavigation, TrafficPeriodView } from './traffic-calendar-view'
 
-function ResourceCard({ service, services }: { service: Service; services: Service[] }) {
+function ServiceDetail({
+  service,
+  services,
+  onClose,
+}: {
+  service: Service
+  services: Service[]
+  onClose: () => void
+}) {
   const [vehicleId, setVehicle] = useState(service.vehicleId ?? '')
   const [driverId, setDriver] = useState(service.driverId ?? '')
   const [notice, setNotice] = useState('')
@@ -29,7 +37,7 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
   const { account } = useDemoAuth()
   const published = service.stage === 'published'
   const assigned = service.stage === 'assigned'
-  const changed = vehicleId !== service.vehicleId || driverId !== service.driverId
+  const changed = vehicleId !== (service.vehicleId ?? '') || driverId !== (service.driverId ?? '')
   const canPublish = assigned && !changed
   const resources = useResources()
   const vehicle = resources.vehicles.find((item) => item.id === service.vehicleId)
@@ -49,33 +57,28 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
   }
 
   return (
-    <Card
-      variant="flat"
-      className="border-border bg-background min-w-0 gap-0 rounded-xl border py-0"
+    <EntityDetail
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={service.customer + ' · ' + service.reference}
+      status={<StatusBadge stage={service.stage} />}
+      subtitle={<RouteLabel trip={service.trip} />}
+      description={
+        shortDate(service.trip.date) +
+        ' · ' +
+        service.trip.departure +
+        '–' +
+        service.trip.arrival +
+        ' · ' +
+        service.trip.passengers +
+        ' viajeros'
+      }
+      isPending={pending}
+      isDirty={!published && changed}
     >
-      <CardContent className="grid gap-4 p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="text-muted-foreground text-[11px] font-semibold">{service.reference}</p>
-            <h2 className="mt-1 text-lg font-bold tracking-tight">{service.customer}</h2>
-          </div>
-          <StatusBadge stage={service.stage} />
-        </div>
-        <dl className="bg-muted/70 grid gap-2 rounded-lg p-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground text-xs">Trayecto</dt>
-            <dd className="mt-1 font-semibold">
-              <RouteLabel trip={service.trip} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground text-xs">Hora y viajeros</dt>
-            <dd className="mt-1 text-[13px]">
-              {shortDate(service.trip.date)} · {service.trip.departure}–{service.trip.arrival} ·{' '}
-              {service.trip.passengers} viajeros
-            </dd>
-          </div>
-        </dl>
+      <div className="grid gap-4">
         {!published ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -110,11 +113,7 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
                 }}
               />
             </div>
-            {notice ? (
-              <p role="status" className="text-muted-foreground text-xs">
-                {notice}
-              </p>
-            ) : null}
+            {notice ? <output className="text-muted-foreground text-xs">{notice}</output> : null}
             {conflict ? <AssignmentAvailabilityAlert availability={availability} /> : null}
             {!conflict && error ? (
               <p role="alert" className="text-destructive text-sm">
@@ -170,7 +169,7 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
               </span>
             </div>
             {error ? (
-              <p role="alert" className="text-sm text-[#8e2533]">
+              <p role="alert" className="text-destructive text-sm">
                 {error}
               </p>
             ) : null}
@@ -211,8 +210,8 @@ function ResourceCard({ service, services }: { service: Service; services: Servi
             </div>
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </EntityDetail>
   )
 }
 const trafficColumns = 'lg:grid-cols-[5.75rem_minmax(0,1.25fr)_minmax(0,1fr)_5rem_6rem_1rem]'
@@ -503,30 +502,14 @@ export function TrafficPage({
           event={serviceLink}
         />
       )}
-      <Dialog
-        open={!!focus}
-        onOpenChange={(open) => {
-          if (!open) onSearch({ ref: undefined })
-        }}
-        title={focus ? focus.customer + ' · ' + focus.reference : 'Servicio'}
-        description={
-          focus
-            ? shortDate(focus.trip.date) +
-              ' · ' +
-              focus.trip.departure +
-              ' · ' +
-              focus.trip.origin +
-              ' → ' +
-              focus.trip.destination
-            : undefined
-        }
-        size="lg"
-        isDismissable
-      >
-        {focus ? (
-          <ResourceCard key={focus.reference + focus.stage} service={focus} services={booked} />
-        ) : null}
-      </Dialog>
+      {focus ? (
+        <ServiceDetail
+          key={focus.reference + focus.stage}
+          service={focus}
+          services={booked}
+          onClose={() => onSearch({ ref: undefined })}
+        />
+      ) : null}
       {!booked.length ? <EmptyBlock title="Confirma una reserva para planificarla" /> : null}
     </WorkspacePage>
   )
