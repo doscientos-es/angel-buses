@@ -1,5 +1,5 @@
-import { Button, SelectField } from '@doscientos/ui'
-import { ArrowDown, ArrowDownUp, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button, Pagination, SelectField } from '@doscientos/ui'
+import { ArrowDown, ArrowDownUp, ArrowUp } from 'lucide-react'
 
 import type { ListPage, ListState } from '../domain/list-query'
 
@@ -86,40 +86,21 @@ export function ListPagination({
 }: ListPage & {
   onPage: (page: number | undefined) => void
 }) {
-  if (pages <= 1) return null
   return (
-    <nav
-      aria-label="Paginación"
-      className="border-border text-muted-foreground flex min-h-12 flex-wrap items-center justify-between gap-2 border-t px-3 text-xs"
-    >
-      <span className="tabular-nums" aria-live="polite">
-        {first}–{last} de {total}
-      </span>
-      <div className="flex items-center gap-1">
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label="Página anterior"
-          isDisabled={page <= 1}
-          onPress={() => onPage(page <= 2 ? undefined : page - 1)}
-          className="!size-10 !min-w-0 !p-0"
-        >
-          <ChevronLeft size={16} aria-hidden="true" />
-        </Button>
-        <span className="tabular-nums">
-          Página {page} de {pages}
+    <Pagination
+      page={page}
+      pageCount={pages}
+      onPageChange={(next) => onPage(next === 1 ? undefined : next)}
+      className="border-border min-h-12 gap-2 border-t px-3 py-1"
+      summary={
+        <span className="text-xs tabular-nums" aria-live="polite">
+          {first}–{last} de {total}
+          <span className="sr-only">
+            {' '}
+            · Página {page} de {pages}
+          </span>
         </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label="Página siguiente"
-          isDisabled={page >= pages}
-          onPress={() => onPage(page + 1)}
-          className="!size-10 !min-w-0 !p-0"
-        >
-          <ChevronRight size={16} aria-hidden="true" />
-        </Button>
-      </div>
-    </nav>
+      }
+    />
   )
 }

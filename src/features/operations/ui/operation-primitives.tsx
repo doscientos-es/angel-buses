@@ -1,4 +1,11 @@
-import { Badge, PageHeader, PageStack } from '@doscientos/ui'
+import {
+  Badge,
+  EmptyState,
+  EmptyStateMedia,
+  EmptyStateTitle,
+  PageHeader,
+  PageStack,
+} from '@doscientos/ui'
 import { ArrowRight, BusFront, MapPin } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -29,17 +36,19 @@ export function WorkspacePage({
   )
 }
 
+const stageVariants = {
+  new: 'warning',
+  draft: 'secondary',
+  quoted: 'secondary',
+  denied: 'danger',
+  booked: 'success',
+  assigned: 'secondary',
+  published: 'success',
+} as const satisfies Record<Stage, string>
+
 export function StatusBadge({ stage }: { stage: Stage }) {
-  const style =
-    stage === 'new'
-      ? 'bg-[#fff2d6] text-[#754a0c] border-[#f2ddb0]'
-      : stage === 'denied'
-        ? 'bg-[#fff0f2] text-[#8e2533] border-[#f3cdd3]'
-        : stage === 'published' || stage === 'booked'
-          ? 'bg-[#e6f4ee] text-[#1e654b] border-[#c6e8d8]'
-          : 'bg-accent text-accent-foreground border-transparent'
   return (
-    <Badge variant="outline" className={'min-h-5 gap-1 px-1.5 py-0 text-[11px] leading-4 ' + style}>
+    <Badge variant={stageVariants[stage]} className="min-h-5 gap-1 px-1.5 py-0 text-xs leading-4">
       <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
       {stageLabels[stage]}
     </Badge>
@@ -58,13 +67,13 @@ export function RouteLabel({ trip }: { trip: Trip }) {
 
 export function EmptyBlock({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="border-border bg-background grid min-h-28 place-content-center justify-items-center gap-1.5 rounded-lg border border-dashed p-4 text-center">
-      <span className="bg-muted text-muted-foreground grid size-9 place-items-center rounded-lg">
-        <BusFront aria-hidden="true" size={19} />
-      </span>
-      <p className="text-sm font-semibold">{title}</p>
+    <EmptyState className="bg-background min-h-28 flex-none gap-1.5 rounded-lg p-4">
+      <EmptyStateMedia variant="icon" className="mb-0 size-9">
+        <BusFront aria-hidden="true" className="size-5" />
+      </EmptyStateMedia>
+      <EmptyStateTitle className="font-semibold">{title}</EmptyStateTitle>
       {children}
-    </div>
+    </EmptyState>
   )
 }
 
