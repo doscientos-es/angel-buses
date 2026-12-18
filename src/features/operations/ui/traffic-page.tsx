@@ -79,6 +79,11 @@ function ServiceDetail({
       isDirty={!published && changed}
     >
       <div className="grid gap-4">
+        {error && (published || !conflict) ? (
+          <p role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        ) : null}
         {!published ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -115,11 +120,6 @@ function ServiceDetail({
             </div>
             {notice ? <output className="text-muted-foreground text-xs">{notice}</output> : null}
             {conflict ? <AssignmentAvailabilityAlert availability={availability} /> : null}
-            {!conflict && error ? (
-              <p role="alert" className="text-destructive text-sm">
-                {error}
-              </p>
-            ) : null}
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
@@ -168,11 +168,6 @@ function ServiceDetail({
                 {driver?.name}
               </span>
             </div>
-            {error ? (
-              <p role="alert" className="text-destructive text-sm">
-                {error}
-              </p>
-            ) : null}
             <div className="border-border flex flex-wrap items-center gap-3 border-t pt-3">
               {service.invoices.length === 0 ? (
                 <Button
